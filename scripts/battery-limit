@@ -1,0 +1,49 @@
+#!/bin/bash
+# 充電の上限 (80% で止める) をバーのボタンから切り替える。ThinkPad (thinkpad_acpi) 用。
+#
+#   battery-limit status   … バー (DotfilesPill) 用 JSON。上限あり = 󰚥80 / 上限なし = 󰚥100 (黄)
+#   battery-limit toggle   … 切り替え (左クリック)
+#   battery-limit on|off   … 上限あり (75〜80%) / 上限なし (95〜100%)
+#
+# 切り替えは UPower の EnableChargeThreshold に任せる。ログイン中のユーザーは polkit で
+# パスワードなしに呼べる (org.freedesktop.UPower.enable-charging-limit: allow_active=yes)。
+# 起動時の 75/80 は system/battery/battery-charge-threshold.service が入れる。
+set -uo pipefail
+
+BAT=/sys/class/power_supply/BAT0
+END=$BAT/charge_control_end_threshold
+
+[[ -r $END ]] || { printf '{"text":""}\n'; exit 0; }
+
+limited() { (($(cat "$END") < 100)); }
+
+set_limit() { # true|false
+  busctl call --system org.freedesktop.UPower /org/freedesktop/UPower/devices/battery_BAT0 \
+    org.freedesktop.UPower.Device EnableChargeThreshold b "$1" >/dev/null
+}
+
+notify() { notify-send -a battery -i battery "$1" "$2" 2>/dev/null || true; }
+
+case "${1:-status}" in
+  status)
+    cap=$(cat "$BAT/capacity" 2>/dev/null || echo "?")
+    if limited; then
+      printf '{"text":"󰚥80","class":"limited","tooltip":"充電の上限: %s%%で止める (いま %s%%)\\nクリック: 100%%まで充電する"}\n' "$(cat "$END")" "$cap"
+    else
+      printf '{"text":"󰚥100","class":"full","tooltip":"充電の上限: なし (100%%まで充電する。いま %s%%)\\nクリック: 80%%で止めるに戻す"}\n' "$cap"
+    fi
+    ;;
+  on)
+    set_limit true && notify "充電の上限: 80%" "75% を下回ったら充電して、80% で止めます"
+    ;;
+  off)
+    set_limit false && notify "充電の上限: なし" "100% まで充電します (戻すときはバーの 󰚥 をクリック)"
+    ;;
+  toggle)
+    if limited; then "$0" off; else "$0" on; fi
+    ;;
+  *)
+    sed -n '2,6p' "$0" | sed 's/^# \{0,1\}//'
+    exit 2
+    ;;
+esac
