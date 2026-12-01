@@ -202,6 +202,23 @@
           "onClick": "omarchy-launch-or-focus-tui btop"
         },
         {
+          "id": "battery-limit",
+          "type": "qml",
+          "source": "~/.config/omarchy/bar/modules/DotfilesPill.qml",
+          "exec": "$HOME/dotfiles/scripts/battery-limit status",
+          "interval": 60,
+          "padding": 4,
+          "margin": 0,
+          "onClick": "$HOME/dotfiles/scripts/battery-limit toggle",
+          "hideWhenEmpty": true,
+          "classOpacity": {
+            "limited": 0.55
+          },
+          "classColors": {
+            "full": "#f0b232"
+          }
+        },
+        {
           "id": "omarchy.power",
           "showPercentage": true
         }
