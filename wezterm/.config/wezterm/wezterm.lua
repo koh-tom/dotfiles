@@ -26,7 +26,7 @@ local font_name = memo.get("font", function()
 	return "JetBrainsMono Nerd Font"
 end, { stamp = fonts_stamp })
 -- 日本語は Noto Sans CJK JP を明示する (書かないと新しく開いた窓で日本語フォントの検索に数秒かかり、その間は □ になる)
-config.font = wezterm.font_with_fallback({ font_name, "JetBrainsMono Nerd Font", "JetBrains Mono", "Noto Sans CJK JP" })
+config.font = wezterm.font_with_fallback({ font_name, "JetBrainsMono Nerd Font", "Noto Sans CJK JP" })
 
 -- 斜体 (コメント等) だけ手書き風の Monaspace Radon にする。未インストールなら通常の斜体のまま
 -- (pacman -S otf-monaspace)。require内ではrun_child_processが使えないのでここで判定する
