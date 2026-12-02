@@ -82,6 +82,11 @@
           "items": [
             "Dnd"
           ]
+        },
+        {
+          "id": "center-nudge",
+          "type": "qml",
+          "source": "~/.config/omarchy/bar/modules/CenterNudge.qml"
         }
       ],
       "centerEnd": [],
