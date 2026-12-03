@@ -2,7 +2,7 @@ local wezterm = require("wezterm")
 local module = {}
 
 local appearance = {
-  window_decorations = "RESIZE",
+  window_decorations = "NONE",
   window_close_confirmation = "NeverPrompt",
 
   audible_bell = "Disabled",
