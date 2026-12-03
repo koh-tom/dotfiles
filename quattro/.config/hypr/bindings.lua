@@ -23,7 +23,6 @@ o.bind("SUPER + SHIFT + D", "Docker", "omarchy-launch-tui lazydocker")
 o.bind("SUPER + SHIFT + G", "Signal", 'omarchy-launch-or-focus ^signal$ "uwsm-app -- signal-desktop"')
 o.bind("SUPER + SHIFT + O", "Obsidian", 'omarchy-launch-or-focus ^obsidian$ "uwsm-app -- obsidian"')
 o.bind("SUPER + SHIFT + W", "Typora", "uwsm-app -- typora --enable-wayland-ime")
-o.bind("SUPER + SHIFT + SLASH", "Passwords", "uwsm-app -- 1password")
 o.bind("SUPER + T", "Wezterm", "wezterm")
 
 -- Web apps (.conf では URL の # を ## と書く必要があったが Lua では不要)
