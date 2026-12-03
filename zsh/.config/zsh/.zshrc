@@ -53,6 +53,13 @@ if (( ${+functions[zeno-auto-snippet]} )); then
   bindkey '^x^s' zeno-insert-snippet           # スニペット一覧から挿入
 fi
 
+# zeno のサーバー (deno、1つ約70MB) はシェルごとに1つ立つ。プロンプトのまま10分触らなければ止め、
+# 次にスペースや Enter を押したときに自動で立ち上げ直す (その1回だけ少し遅い)
+TMOUT=600
+TRAPALRM() {
+  [[ -n ${ZENO_SOCK-} && -S $ZENO_SOCK ]] && (( ${+functions[zeno-stop-server]} )) && zeno-stop-server
+}
+
 # ----------------------------------------------------
 # 4. mise (Delayed activation)
 # ----------------------------------------------------
