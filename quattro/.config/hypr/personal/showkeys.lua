@@ -3,7 +3,7 @@
 -- 出している間はパスワードの入力も表示されるので、使い終わったら消すこと。
 
 o.bind("SUPER + CTRL + SHIFT + K", "Show pressed keys",
-  "pkill -x showmethekey-gtk || showmethekey-gtk --no-app-win --no-clickable")
+  "~/dotfiles/scripts/showkeys")
 
 hl.window_rule({
   name = "showmethekey",
