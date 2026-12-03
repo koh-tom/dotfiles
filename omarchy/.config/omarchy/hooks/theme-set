@@ -9,10 +9,4 @@
 wezterm_config="$HOME/.config/wezterm/wezterm.lua"
 [[ -e $wezterm_config ]] && touch "$wezterm_config"
 
-
-# テーマを替えたら壁紙も新しいテーマのものに (Omarchy は前に選んだ壁紙を残すことがあり、
-# ファイル名が同じだと画像も読み直さない)。時刻連動 (wallpaper-time) なら時刻に合う1枚を選び直す
-if [[ $(cat "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/wallpaper-mode" 2>/dev/null || echo dynamic) == dynamic ]]; then
-  "$HOME/dotfiles/scripts/wallpaper-time" >/dev/null 2>&1
-fi
 exit 0
