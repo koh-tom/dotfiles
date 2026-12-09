@@ -55,3 +55,4 @@ require("hypr.personal.project")           -- SUPER+ALT+W でプロジェクト�
 require("hypr.personal.rewrite")           -- SUPER+ALT+R で選んだ文を校正・書き換え (SHIFT 付きは貼り付けまで)
 require("hypr.personal.hub")               -- SUPER+ALT+H で Claude の母艦 (常時起動のマシンの tmux) につなぐ
 require("hypr.personal.showkeys")          -- SUPER+CTRL+SHIFT+K で打ったキーを左下に出す
+require("hypr.personal.wezterm-frame")     -- WezTerm の窓の外枠を白くする (RPG のメニュー窓風)
