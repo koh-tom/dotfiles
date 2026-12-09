@@ -2,8 +2,8 @@ local wezterm = require("wezterm")
 local module = {}
 local palette = require("omarchy_theme").get_palette()
 local workspace_color = require("workspace_color")
-local ui = require("modules.ui")
 local hub = require("modules.hub")
+local frame = require("modules.frame")
 
 -- Custom tab titles (tab_id -> string or nil)
 module.custom_title = {}
@@ -254,18 +254,19 @@ function module.apply_to_config(config)
     -- ズームインジケーター
     local zoom_indicator = has_zoomed_pane(tab.panes) and (ICONS.zoom .. " ") or ""
 
-    -- ミニマル透明 (bar.wezterm / rose-pine tmux 系): 背景は塗らず、文字色だけで区別する。
-    --   今のタブ = ワークスペース色の太字 + 下線 / 他のタブ = 淡いグレー
+    -- RPG のメニュー窓風: 背景は modules/frame.lua の紺の帯。塗らずに文字だけ載せる。
+    --   今のタブ = 指のカーソル + 白の太字 (番号はワークスペース色) / 他のタブ = 淡い青
     local index = tostring(tab.tab_index + 1)
-    local title_fg = tab.is_active and background or ui.muted
-    local index_fg = tab.is_active and ui.subtext or ui.muted
+    local cursor = tab.is_active and "☞ " or "  "
+    local title_fg = tab.is_active and frame.TEXT or frame.SUBTEXT
+    local index_fg = tab.is_active and background or frame.SUBTEXT
     local icon_fg = icon_color
     if icon_color == TAB_COLORS.foreground_inactive or icon_color == TAB_COLORS.foreground_active then
-      icon_fg = tab.is_active and ui.subtext or ui.muted
+      icon_fg = tab.is_active and frame.TEXT or frame.SUBTEXT
     end
 
-    -- 固定部分 (前の余白2 + 番号 + 空白 + アイコン + 空白 + ズーム + 後ろの余白1) を引いた残りをタイトルに
-    local fixed = 2 + wezterm.column_width(index) + 1 + wezterm.column_width(icon) + 1
+    -- 固定部分 (前の余白 + カーソル + 番号 + 空白 + アイコン + 空白 + ズーム + 後ろの余白1) を引いた残りをタイトルに
+    local fixed = 1 + wezterm.column_width(cursor) + wezterm.column_width(index) + 1 + wezterm.column_width(icon) + 1
       + wezterm.column_width(zoom_indicator) + 1
     local budget = math.max(max_width - fixed, 1)
     local title = wezterm.truncate_right(title_text, budget)
@@ -275,9 +276,11 @@ function module.apply_to_config(config)
 
     return {
       { Background = { Color = "transparent" } },
-      { Text = "  " },
+      { Text = " " },
+      { Foreground = { Color = frame.TEXT } },
+      { Text = cursor },
       { Foreground = { Color = index_fg } },
-      { Attribute = { Intensity = "Half" } },
+      { Attribute = { Intensity = "Bold" } },
       { Text = index },
       { Attribute = { Intensity = "Normal" } },
       { Text = " " },
@@ -286,9 +289,7 @@ function module.apply_to_config(config)
       { Foreground = { Color = title_fg } },
       { Text = zoom_indicator },
       { Attribute = { Intensity = tab.is_active and "Bold" or "Normal" } },
-      { Attribute = { Underline = tab.is_active and "Single" or "None" } },
       { Text = title .. suffix },
-      { Attribute = { Underline = "None" } },
       { Attribute = { Intensity = "Normal" } },
       { Text = " " },
     }
