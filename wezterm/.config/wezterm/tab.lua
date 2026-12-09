@@ -3,7 +3,7 @@ local module = {}
 local palette = require("omarchy_theme").get_palette()
 local workspace_color = require("workspace_color")
 local hub = require("modules.hub")
-local frame = require("modules.frame")
+local ui = require("modules.ui")
 
 -- Custom tab titles (tab_id -> string or nil)
 module.custom_title = {}
@@ -254,19 +254,22 @@ function module.apply_to_config(config)
     -- ズームインジケーター
     local zoom_indicator = has_zoomed_pane(tab.panes) and (ICONS.zoom .. " ") or ""
 
-    -- RPG のメニュー窓風: 背景は modules/frame.lua の紺の帯。塗らずに文字だけ載せる。
-    --   今のタブ = 指のカーソル + 白の太字 (番号はワークスペース色) / 他のタブ = 淡い青
+    -- ピル: 今のタブ = ワークスペース色で塗った角丸の札に背景色の太字 /
+    --        他のタブ = 札なしで淡い文字 (幅は同じにして、切り替えても並びが動かないようにする)
     local index = tostring(tab.tab_index + 1)
-    local cursor = tab.is_active and "☞ " or "  "
-    local title_fg = tab.is_active and frame.TEXT or frame.SUBTEXT
-    local index_fg = tab.is_active and background or frame.SUBTEXT
-    local icon_fg = icon_color
-    if icon_color == TAB_COLORS.foreground_inactive or icon_color == TAB_COLORS.foreground_active then
-      icon_fg = tab.is_active and frame.TEXT or frame.SUBTEXT
+    local active = tab.is_active
+    local pill_bg = active and background or "transparent"
+    local text_fg = active and TAB_COLORS.foreground_active or ui.muted
+    local index_fg = active and TAB_COLORS.foreground_active or ui.muted
+    local icon_fg = active and TAB_COLORS.foreground_active or icon_color
+    if not active and (icon_color == TAB_COLORS.foreground_inactive or icon_color == TAB_COLORS.foreground_active) then
+      icon_fg = ui.muted
     end
+    local cap_l = active and ui.CAP_L or " "
+    local cap_r = active and ui.CAP_R or " "
 
-    -- 固定部分 (前の余白 + カーソル + 番号 + 空白 + アイコン + 空白 + ズーム + 後ろの余白1) を引いた残りをタイトルに
-    local fixed = 1 + wezterm.column_width(cursor) + wezterm.column_width(index) + 1 + wezterm.column_width(icon) + 1
+    -- 固定部分 (前の余白 + 左端 + 番号 + 空白 + アイコン + 空白 + ズーム + 右端) を引いた残りをタイトルに
+    local fixed = 1 + 1 + wezterm.column_width(index) + 1 + wezterm.column_width(icon) + 1
       + wezterm.column_width(zoom_indicator) + 1
     local budget = math.max(max_width - fixed, 1)
     local title = wezterm.truncate_right(title_text, budget)
@@ -277,8 +280,9 @@ function module.apply_to_config(config)
     return {
       { Background = { Color = "transparent" } },
       { Text = " " },
-      { Foreground = { Color = frame.TEXT } },
-      { Text = cursor },
+      { Foreground = { Color = background } },
+      { Text = cap_l },
+      { Background = { Color = pill_bg } },
       { Foreground = { Color = index_fg } },
       { Attribute = { Intensity = "Bold" } },
       { Text = index },
@@ -286,12 +290,14 @@ function module.apply_to_config(config)
       { Text = " " },
       { Foreground = { Color = icon_fg } },
       { Text = icon .. " " },
-      { Foreground = { Color = title_fg } },
+      { Foreground = { Color = text_fg } },
       { Text = zoom_indicator },
-      { Attribute = { Intensity = tab.is_active and "Bold" or "Normal" } },
+      { Attribute = { Intensity = active and "Bold" or "Normal" } },
       { Text = title .. suffix },
       { Attribute = { Intensity = "Normal" } },
-      { Text = " " },
+      { Background = { Color = "transparent" } },
+      { Foreground = { Color = background } },
+      { Text = cap_r },
     }
   end)
 end
