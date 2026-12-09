@@ -5,7 +5,6 @@ local tab = require("tab")
 local workspace_color = require("workspace_color")
 local ui = require("modules.ui")
 local gitinfo = require("modules.gitinfo")
-local frame = require("modules.frame")
 
 -- =============================================================================
 -- 定数 & アイコン
@@ -171,7 +170,7 @@ function module.apply_to_config(_)
         { Background = { Color = "transparent" } },
         { Foreground = { Color = fg } },
         { Text = icon .. " " },
-        { Foreground = { Color = frame.SUBTEXT } },
+        { Foreground = { Color = ui.subtext } },
         { Text = text .. "   " },
       }
       segments[#segments + 1] = { prio = prio, items = items, width = wezterm.column_width(icon .. " " .. text .. "   ") }
