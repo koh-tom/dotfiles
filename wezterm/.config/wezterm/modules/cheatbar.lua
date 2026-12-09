@@ -3,6 +3,7 @@ local module = {}
 local palette = require("omarchy_theme").get_palette()
 local frame = require("modules.frame")
 local workspace_color = require("workspace_color")
+local ui = require("modules.ui")
 
 -- ウィンドウ上端に「よく使うキー」を並べる帯。
 -- WezTermはタブバー以外に文字を描けないので、テーマ色でSVG→PNGを生成して
@@ -113,18 +114,47 @@ local function xml_escape(s)
   return (s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
 end
 
--- キーキャップ: 下に1段濃い「縁」を描いてから、薄く塗った角丸の箱と文字を重ねる
-local function keycap(x, w, m, color, body)
-  local h = math.floor(m.font_px * 1.4 + 0.5)
-  local y = math.floor((m.band_h - h) / 2 - 1)
-  local r = h * 0.28
-  return string.format(
-    '<rect x="%.1f" y="%.1f" width="%.1f" height="%d" rx="%.1f" fill="%s" fill-opacity="0.35"/>'
-      .. '<rect x="%.1f" y="%.1f" width="%.1f" height="%d" rx="%.1f" fill="%s" fill-opacity="0.14" stroke="%s" stroke-opacity="0.5" stroke-width="1"/>'
-      .. '<text x="%.1f" y="%.1f" fill="%s" font-weight="bold">%s</text>',
-    x, y + 2, w, h, r, color,
-    x, y, w, h, r, color, color,
-    x + m.cw * 0.45, m.baseline - 1, color, body)
+-- キーキャップの色: 本文の背景より少し明るい面、下に厚めの濃い縁、上辺にうっすら光
+local CAP_FACE = ui.blend(palette.background, palette.foreground, 0.17)
+local CAP_EDGE = ui.blend(palette.background, palette.foreground, 0.34)
+local CAP_LIP = ui.blend(palette.background, "#000000", 0.55)
+local CAP_SHINE = ui.blend(CAP_FACE, "#ffffff", 0.22)
+
+-- キーキャップ1個 (token はキー1つ分の文字)。返り値: SVG, 幅
+local function keycap_one(x, token, m)
+  local h = math.floor(m.font_px * 1.3 + 0.5)
+  local lip = math.max(2, math.floor(m.font_px * 0.14 + 0.5))
+  local y = math.floor((m.band_h - h - lip) / 2)
+  local w = math.max((wezterm.column_width(token) + 0.9) * m.cw, h * 0.95) -- 1文字のキーは正方形に近く
+  local r = h * 0.22
+  local svg = string.format(
+    '<rect x="%.1f" y="%d" width="%.1f" height="%d" rx="%.1f" fill="%s"/>'
+      .. '<rect x="%.1f" y="%d" width="%.1f" height="%d" rx="%.1f" fill="%s" stroke="%s" stroke-width="1"/>'
+      .. '<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="1" stroke-linecap="round"/>'
+      .. '<text x="%.1f" y="%.1f" fill="%s" font-weight="bold" text-anchor="middle">%s</text>',
+    x, y + lip, w, h, r, CAP_LIP,
+    x, y, w, h, r, CAP_FACE, CAP_EDGE,
+    x + r, y + 1.5, x + w - r, y + 1.5, CAP_SHINE,
+    x + w / 2, y + h / 2 + m.font_px * 0.36, palette.foreground, xml_escape(token))
+  return svg, w
+end
+
+-- 「^Q g」「Esc Esc」のような組み合わせは、空白で区切ってキーごとにキャップを並べる
+local function keycaps(x, key, m)
+  local parts, x0 = {}, x
+  for token in key:gmatch("%S+") do
+    if x > x0 then x = x + m.cw * 0.35 end
+    local svg, w = keycap_one(x, token, m)
+    parts[#parts + 1] = svg
+    x = x + w
+  end
+  return table.concat(parts), x - x0
+end
+
+-- keycaps と同じ幅を描かずに測る
+local function keycaps_width(key, m)
+  local _, w = keycaps(0, key, m)
+  return w
 end
 
 -- ピル: アプリ色で塗った丸い札に、背景色の太字
@@ -161,20 +191,21 @@ local function build_svg(cell_w, cell_h, max_w, ctx)
   local parts = {}
   -- 先頭に今のアプリ名のピル
   local badge = c.icon .. " " .. c.name
-  local bw = (wezterm.column_width(badge) + 1.6) * cw
+  -- アイコンは実際には1セルより広く描かれることがあるので1セル分多めに取る
+  local bw = (wezterm.column_width(badge) + 2.6) * cw
   parts[#parts + 1] = pill(2, bw, m, c.color, xml_escape(badge))
   local x = 2 + bw + cw * 1.5
 
   for i, item in ipairs(c.keys) do
     local key, label = item[1], item[2]
-    local kw = (wezterm.column_width(key) + 0.9) * cw -- キーキャップの幅 (左右に余白)
+    local kw = keycaps_width(key, m)
     local lw = wezterm.column_width(label) * cw
     local sep = (i > 1) and gap_item or 0
     if x + sep + kw + gap_key_label + lw > max_w then break end
 
     x = x + sep
-    -- キーはアプリ色のキーキャップ、説明は本文より少し淡い色
-    parts[#parts + 1] = keycap(x, kw, m, c.color, xml_escape(key))
+    -- キーはキーキャップ、説明は本文より少し淡い色
+    parts[#parts + 1] = (keycaps(x, key, m))
     x = x + kw + gap_key_label
     parts[#parts + 1] = string.format('<text x="%.1f" y="%.1f" fill="%s" fill-opacity="0.85">%s</text>',
       x, baseline - 1, palette.color7, xml_escape(label))
@@ -274,7 +305,7 @@ local function build_tip_svg(tip, cell_w, cell_h, max_w)
   local font_px, cw, baseline = m.font_px, m.cw, m.baseline
   local max_cols = math.floor(max_w / cw)
   local icon = "󰛨 "
-  local key = tip.key .. "   " -- キーキャップの余白の分 1 つ多く空ける
+  local key = tip.key .. "   " -- キーキャップの余白の分 (幅の見積もり用)
   local desc_cols = max_cols - wezterm.column_width(icon) - wezterm.column_width(key)
   if desc_cols < 4 then return nil end
   local desc = tip.desc
@@ -283,15 +314,14 @@ local function build_tip_svg(tip, cell_w, cell_h, max_w)
   end
 
   local x1 = wezterm.column_width(icon) * cw
-  local x2 = x1 + wezterm.column_width(key) * cw
-  local kw = (wezterm.column_width(tip.key) + 0.9) * cw
+  local x2 = x1 + keycaps_width(tip.key, m) + cw * 0.8
   local width = math.ceil(x2 + wezterm.column_width(desc) * cw + 2)
   local svg = string.format(
     '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" font-family="%s" font-size="%d">'
       .. '%s%s%s</svg>',
     width, m.band_h, FONT_FAMILY, font_px,
     string.format('<text x="0" y="%.1f" fill="%s" fill-opacity="0.8">%s</text>', baseline - 1, palette.color3, xml_escape(icon)),
-    keycap(x1, kw, m, palette.accent, xml_escape(tip.key)),
+    (keycaps(x1, tip.key, m)),
     string.format('<text x="%.1f" y="%.1f" fill="%s" fill-opacity="0.9">%s</text>', x2, baseline - 1, palette.color8, xml_escape(desc)))
   return svg, width
 end
