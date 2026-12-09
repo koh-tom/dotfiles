@@ -2,6 +2,7 @@ local wezterm = require("wezterm")
 local module = {}
 local palette = require("omarchy_theme").get_palette()
 local frame = require("modules.frame")
+local workspace_color = require("workspace_color")
 
 -- ウィンドウ上端に「よく使うキー」を並べる帯。
 -- WezTermはタブバー以外に文字を描けないので、テーマ色でSVG→PNGを生成して
@@ -9,8 +10,8 @@ local frame = require("modules.frame")
 -- 文字サイズは端末のセル寸法から決めるので、下のタブバーと同様に Ctrl+-/= に連動する。
 -- backgroundを使うと window_background_opacity / window_background_image が無視されるため、
 -- 透過度・壁紙・カラースキームの切替はすべて module.refresh 経由で背景レイヤーを組み直す。
--- 見た目は RPG のメニュー窓風: 窓全体の枠と上下の帯を modules/frame.lua の画像で敷き、
--- その上にキー一覧 (白い文字に影) を重ねる。下の帯の上にはタブバー (tab.lua) が乗る。
+-- 見た目: キーは小さなキーキャップ (角丸の箱)、先頭のアプリ名はアプリ色のピル。
+-- 窓の内側にはワークスペース色の細い角丸の枠 (modules/frame.lua) を敷く。
 
 -- =============================================================================
 -- 表示内容。アクティブペインで動いているアプリごとに切り替える。
@@ -100,7 +101,7 @@ end
 local FONT_FAMILY = "JetBrainsMono Nerd Font"
 local LINE_HEIGHT_RATIO = 1.32 -- JetBrains Mono のセル高 / em
 local FONT_SCALE = 0.72 -- 本文に対するヘッダー文字の大きさ (CONTEXTS の scale で個別に上書き)
-local BAND_SCALE = 0.85 -- 本文1行に対するヘッダーの高さ。アプリが変わっても変えない (本文が上下に動かないように)
+local BAND_SCALE = 0.95 -- 本文1行に対するヘッダーの高さ。アプリが変わっても変えない (本文が上下に動かないように)
 local MARGIN_X = 12
 local BAND_PAD = 4 -- ヘッダーと本文の間の余白
 
@@ -112,11 +113,28 @@ local function xml_escape(s)
   return (s:gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"))
 end
 
--- 影付きの文字 (RPG の窓の文字。右下に1px ずらした紺の影を先に描く)
-local function shadow_text(x, y, fill, body, extra)
-  extra = extra or ""
-  return string.format('<text x="%.1f" y="%.1f" fill="%s"%s>%s</text><text x="%.1f" y="%.1f" fill="%s"%s>%s</text>',
-    x + 1.5, y + 1.5, frame.SHADOW, extra, body, x, y, fill, extra, body)
+-- キーキャップ: 下に1段濃い「縁」を描いてから、薄く塗った角丸の箱と文字を重ねる
+local function keycap(x, w, m, color, body)
+  local h = math.floor(m.font_px * 1.4 + 0.5)
+  local y = math.floor((m.band_h - h) / 2 - 1)
+  local r = h * 0.28
+  return string.format(
+    '<rect x="%.1f" y="%.1f" width="%.1f" height="%d" rx="%.1f" fill="%s" fill-opacity="0.35"/>'
+      .. '<rect x="%.1f" y="%.1f" width="%.1f" height="%d" rx="%.1f" fill="%s" fill-opacity="0.14" stroke="%s" stroke-opacity="0.5" stroke-width="1"/>'
+      .. '<text x="%.1f" y="%.1f" fill="%s" font-weight="bold">%s</text>',
+    x, y + 2, w, h, r, color,
+    x, y, w, h, r, color, color,
+    x + m.cw * 0.45, m.baseline - 1, color, body)
+end
+
+-- ピル: アプリ色で塗った丸い札に、背景色の太字
+local function pill(x, w, m, color, body)
+  local h = math.floor(m.font_px * 1.4 + 0.5)
+  local y = math.floor((m.band_h - h) / 2)
+  return string.format(
+    '<rect x="%.1f" y="%d" width="%.1f" height="%d" rx="%.1f" fill="%s"/>'
+      .. '<text x="%.1f" y="%.1f" fill="%s" font-weight="bold">%s</text>',
+    x, y, w, h, h / 2, color, x + m.cw * 0.8, m.baseline, palette.background, body)
 end
 
 -- 小さい文字の寸法
@@ -137,31 +155,29 @@ local function build_svg(cell_w, cell_h, max_w, ctx)
   local c = CONTEXTS[ctx] or CONTEXTS.shell
   local m = metrics(cell_w, cell_h, c.scale)
   local cw, baseline = m.cw, m.baseline
-  local gap_key_label = cw * 0.7
-  local gap_item = cw * 2
+  local gap_key_label = cw * 0.6
+  local gap_item = cw * 1.6
 
   local parts = {}
-  -- 先頭に指のカーソルと今のアプリ名 (アイコンだけアプリの色)
-  local hand = "☞ "
-  parts[#parts + 1] = shadow_text(2, baseline, frame.TEXT, hand)
-  local x = 2 + wezterm.column_width(hand) * cw
-  parts[#parts + 1] = shadow_text(x, baseline, c.color, xml_escape(c.icon), ' font-weight="bold"')
-  x = x + (wezterm.column_width(c.icon) + 1) * cw
-  parts[#parts + 1] = shadow_text(x, baseline, frame.TEXT, xml_escape(c.name), ' font-weight="bold"')
-  x = x + wezterm.column_width(c.name) * cw + cw * 2.5
+  -- 先頭に今のアプリ名のピル
+  local badge = c.icon .. " " .. c.name
+  local bw = (wezterm.column_width(badge) + 1.6) * cw
+  parts[#parts + 1] = pill(2, bw, m, c.color, xml_escape(badge))
+  local x = 2 + bw + cw * 1.5
 
   for i, item in ipairs(c.keys) do
     local key, label = item[1], item[2]
-    local kw = wezterm.column_width(key) * cw
+    local kw = (wezterm.column_width(key) + 0.9) * cw -- キーキャップの幅 (左右に余白)
     local lw = wezterm.column_width(label) * cw
     local sep = (i > 1) and gap_item or 0
     if x + sep + kw + gap_key_label + lw > max_w then break end
 
     x = x + sep
-    -- キーは白の太字、説明は淡い青
-    parts[#parts + 1] = shadow_text(x, baseline, frame.TEXT, xml_escape(key), ' font-weight="bold"')
+    -- キーはアプリ色のキーキャップ、説明は本文より少し淡い色
+    parts[#parts + 1] = keycap(x, kw, m, c.color, xml_escape(key))
     x = x + kw + gap_key_label
-    parts[#parts + 1] = shadow_text(x, baseline, frame.SUBTEXT, xml_escape(label))
+    parts[#parts + 1] = string.format('<text x="%.1f" y="%.1f" fill="%s" fill-opacity="0.85">%s</text>',
+      x, baseline - 1, palette.color7, xml_escape(label))
     x = x + lw
   end
 
@@ -258,7 +274,7 @@ local function build_tip_svg(tip, cell_w, cell_h, max_w)
   local font_px, cw, baseline = m.font_px, m.cw, m.baseline
   local max_cols = math.floor(max_w / cw)
   local icon = "󰛨 "
-  local key = tip.key .. "  "
+  local key = tip.key .. "   " -- キーキャップの余白の分 1 つ多く空ける
   local desc_cols = max_cols - wezterm.column_width(icon) - wezterm.column_width(key)
   if desc_cols < 4 then return nil end
   local desc = tip.desc
@@ -268,14 +284,15 @@ local function build_tip_svg(tip, cell_w, cell_h, max_w)
 
   local x1 = wezterm.column_width(icon) * cw
   local x2 = x1 + wezterm.column_width(key) * cw
+  local kw = (wezterm.column_width(tip.key) + 0.9) * cw
   local width = math.ceil(x2 + wezterm.column_width(desc) * cw + 2)
   local svg = string.format(
     '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" font-family="%s" font-size="%d">'
       .. '%s%s%s</svg>',
     width, m.band_h, FONT_FAMILY, font_px,
-    shadow_text(0, baseline, "#ffd84a", xml_escape(icon)),
-    shadow_text(x1, baseline, frame.TEXT, xml_escape(tip.key), ' font-weight="bold"'),
-    shadow_text(x2, baseline, frame.SUBTEXT, xml_escape(desc)))
+    string.format('<text x="0" y="%.1f" fill="%s" fill-opacity="0.8">%s</text>', baseline - 1, palette.color3, xml_escape(icon)),
+    keycap(x1, kw, m, palette.accent, xml_escape(tip.key)),
+    string.format('<text x="%.1f" y="%.1f" fill="%s" fill-opacity="0.9">%s</text>', x2, baseline - 1, palette.color8, xml_escape(desc)))
   return svg, width
 end
 
@@ -292,22 +309,18 @@ local DEFAULT_CELL_W, DEFAULT_CELL_H = 14, 32
 local default_image = render(DEFAULT_CELL_W, DEFAULT_CELL_H, 1800, "shell")
 
 -- =============================================================================
--- 枠 (modules/frame.lua)。上の帯の中でキー一覧を置く高さと、帯の下端を決める
+-- 枠 (modules/frame.lua)。キー一覧は枠の線にかからないよう少し下げて置く
 -- =============================================================================
 
 -- s: 線の太さの倍率 (12pt・1.5倍表示でセル高 32px → 約1.5)
-local function frame_geom(image_h, cell_h)
+local function frame_geom(cell_h)
   local s = cell_h / 21
-  local text_y = math.floor((frame.INSET + 4) * s + 0.5) -- 帯の中のキー一覧の上端
-  local top_h = text_y + image_h + math.floor(4 * s + 0.5) -- 上の帯の下端
-  return s, text_y, top_h
+  return s, math.floor(3 * s + 0.5)
 end
 
-local function render_frame(win_w, win_h, image_h, cell_h)
-  local s, _, top_h = frame_geom(image_h, cell_h)
-  -- 下の帯 = タブバー1行 + 境の線の分
-  local bottom_h = cell_h + math.floor(3 * s + 0.5)
-  local img = svg_to_png(frame.svg(win_w, win_h, top_h, bottom_h, s), win_w, win_h)
+local function render_frame(win_w, win_h, color, cell_h)
+  local s = frame_geom(cell_h)
+  local img = svg_to_png(frame.svg(win_w, win_h, color, s), win_w, win_h)
   if img then img.height = win_h end
   return img
 end
@@ -355,7 +368,7 @@ local function build_layers(opts)
       hsb = { brightness = 0.06, saturation = 0.9 },
     }
   end
-  -- 枠と上下の帯 (窓と同じ大きさの1枚)。透過度は本文に合わせず、いつも不透明に描く
+  -- 枠 (窓と同じ大きさの1枚)。透過度は本文に合わせず、いつも不透明に描く
   if opts.frame then
     layers[#layers + 1] = {
       source = { File = opts.frame.path },
@@ -367,7 +380,7 @@ local function build_layers(opts)
       horizontal_align = "Left",
     }
   end
-  local _, text_y = frame_geom(opts.image and opts.image.height or 0, opts.cell_h or DEFAULT_CELL_H)
+  local _, text_y = frame_geom(opts.cell_h or DEFAULT_CELL_H)
   if opts.image then
     layers[#layers + 1] = {
       source = { File = opts.image.path },
@@ -398,10 +411,10 @@ local function build_layers(opts)
 end
 
 local function padding_top(image, cell_h)
-  -- 上の帯の下端 + 本文が境の線に密着しないための余白
+  -- キー一覧の下端 + 本文が密着しないための余白
   if not image then return "0px" end
-  local _, _, top_h = frame_geom(image.height, cell_h or DEFAULT_CELL_H)
-  return (top_h + BAND_PAD) .. "px"
+  local _, text_y = frame_geom(cell_h or DEFAULT_CELL_H)
+  return (text_y + image.height + BAND_PAD) .. "px"
 end
 
 -- changes: { opacity = number?, wallpaper = bool?, image = table? }
@@ -452,7 +465,15 @@ local function sync_metrics(window, pane)
     st.images = {}
     for name in pairs(CONTEXTS) do st.images[name] = render(cell_w, cell_h, cmd_w, name) end
     st.tip_image = render_tip(cell_w, cell_h, tip_w)
-    st.frame_image = render_frame(win.pixel_width, win.pixel_height, metrics(cell_w, cell_h).band_h, cell_h)
+    st.frame_color = nil
+    st.ctx = nil
+  end
+
+  -- 枠の色はワークスペース色。ワークスペースを切り替えたら描き直す
+  local color = workspace_color(window:active_workspace())
+  if st.frame_color ~= color then
+    st.frame_color = color
+    st.frame_image = render_frame(win.pixel_width, win.pixel_height, color, cell_h)
     st.ctx = nil
   end
 
