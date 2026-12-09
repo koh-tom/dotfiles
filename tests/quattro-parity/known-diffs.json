@@ -69,6 +69,5 @@
   "キーバインド (個人設定):CTRL+SHIFT+SUPER+k": "2026-12-03 追加: SUPER+CTRL+SHIFT+K で打ったキーを左下に出す (scripts/showkeys, showmethekey)",
   "キーバインド (個人キーの実効動作):CTRL+SHIFT+SUPER+k": "2026-12-03 追加: SUPER+CTRL+SHIFT+K で打ったキーを左下に出す (scripts/showkeys, showmethekey)",
   "ウィンドウルール:match={'class': 'one.alynx.showmethekey', 'title': 'Floating Window.*'}": "2026-12-03 追加: 打ったキーの表示を左下に浮かせて固定する",
-  "キーバインド (個人設定):SHIFT+SUPER+slash  Passwords": "2026-12-03 削除: 1Password をアンインストールしたので SUPER+SHIFT+/ (Passwords) を外した",
-  "ウィンドウルール:match={'class': 'org.wezfurlong.wezterm.*'}": "2026-12-09 追加: WezTerm の窓の外枠を白くする (RPG のメニュー窓風の枠)"
+  "キーバインド (個人設定):SHIFT+SUPER+slash  Passwords": "2026-12-03 削除: 1Password をアンインストールしたので SUPER+SHIFT+/ (Passwords) を外した"
 }
