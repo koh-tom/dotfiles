@@ -2,7 +2,7 @@
 // (dotfiles: quattro/.config/omarchy/bar/modules/LimitGauge.qml)
 //
 // ふだんは青いゲージが伸び縮みし、しきい値 (limit) を超えると黄色に変わって明滅する
-// (「LIMIT BREAK」状態)。数字はツールチップで見る。
+// (「LIMIT BREAK」状態)。ゲージの右に数字も出す。
 //
 // shell.json の bar.layout に { "id": "...", "type": "qml",
 //   "source": "~/.config/omarchy/bar/modules/LimitGauge.qml", ...settings } で置く。
@@ -16,6 +16,8 @@
 //   onClick / onRightClick / onMiddleClick   string  クリック時コマンド
 //   padding     number  左右パディング px (既定 8)
 //   margin      number  右マージン px (既定 0)
+//   showValue   bool    右に数字を出す (既定 true)
+//   fontSize    number  数字の大きさ px (既定 11)
 import QtQuick
 import Quickshell.Io
 import qs.Commons as Commons
@@ -118,6 +120,26 @@ Item {
           NumberAnimation { to: 0.45; duration: 450; easing.type: Easing.InOutSine }
           NumberAnimation { to: 1.0; duration: 450; easing.type: Easing.InOutSine }
         }
+      }
+    }
+
+    // 数字。桁が変わっても幅が揺れないよう "100%" の幅で右寄せにする
+    Text {
+      anchors.verticalCenter: parent.verticalCenter
+      visible: root.setting("showValue", true) !== false
+      width: valueMetrics.width
+      horizontalAlignment: Text.AlignRight
+      text: Math.round(root.percent) + "%"
+      textFormat: Text.PlainText
+      font.family: bar ? bar.fontFamily : "JetBrainsMono Nerd Font"
+      font.pixelSize: Number(root.setting("fontSize", 11))
+      font.features: { "tnum": 1 }
+      color: root.limitBreak ? "#ffd84a" : root.foreground
+
+      TextMetrics {
+        id: valueMetrics
+        font: parent.font
+        text: "100%"
       }
     }
   }
