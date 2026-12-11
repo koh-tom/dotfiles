@@ -405,8 +405,22 @@ function M.recount(buf)
   refresh_bar()
 end
 
+-- setup() が二度呼ばれても (lualine の opts の再評価など) 古いタイマーが残らないよう、ここで持つ
+local timers = {}
+
+local function close_timers()
+  for _, t in pairs(timers) do
+    if not t:is_closing() then
+      t:stop()
+      t:close()
+    end
+  end
+  timers = {}
+end
+
 function M.setup()
   if vim.fn.executable("pdftotext") ~= 1 or vim.fn.executable("pdfinfo") ~= 1 then return end
+  close_timers()
   load_store()
   local group = vim.api.nvim_create_augroup("koh_texpages", { clear = true })
   vim.api.nvim_create_autocmd({ "BufEnter", "BufWritePost", "FocusGained" }, {
@@ -418,6 +432,7 @@ function M.setup()
   })
   -- 打っている間: 最後の入力から 300ms たったら数え直す (ビルドはしない)
   local debounce = uv.new_timer()
+  timers.debounce = debounce
   vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, {
     group = group,
     callback = function(ev)
@@ -428,6 +443,7 @@ function M.setup()
   })
   -- ビルドは保存のあと少し遅れて終わるので、tex を開いている間は 2 秒ごとに PDF の更新を見る
   local timer = uv.new_timer()
+  timers.poll = timer
   timer:start(2000, 2000, vim.schedule_wrap(function()
     if vim.bo.filetype == "tex" then M.check() end
   end))
