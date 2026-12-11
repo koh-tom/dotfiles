@@ -47,6 +47,18 @@ if [[ $(installed_version || true) != "$VERSION" ]]; then
   printf 'pueue %s を %s に入れた\n' "$VERSION" "$BIN_DIR"
 fi
 
+# ソケットの置き場所を固定する。既定は $XDG_RUNTIME_DIR だが、ssh でコマンドだけ流したときなど
+# XDG_RUNTIME_DIR が無いと pueue は ~/.local/share/pueue を探し、常駐側と食い違ってつながらない
+conf_dir="${XDG_CONFIG_HOME:-$HOME/.config}/pueue"
+# (pueued は初回起動時に既定値を全部書いた pueue.yml を作るので、その場合は null の行を書き換える)
+runtime_dir="$HOME/.local/share/pueue"
+if [[ ! -f $conf_dir/pueue.yml ]]; then
+  mkdir -p "$conf_dir"
+  printf 'shared:\n  runtime_directory: %s\n' "$runtime_dir" >"$conf_dir/pueue.yml"
+else
+  sed -i "s|^  runtime_directory: null\$|  runtime_directory: $runtime_dir|" "$conf_dir/pueue.yml"
+fi
+
 # pueued はユーザーの systemd で常駐させる (ログアウトしても止まらないよう linger も試す)
 mkdir -p "$UNIT_DIR"
 cat >"$UNIT_DIR/pueued.service" <<EOF
