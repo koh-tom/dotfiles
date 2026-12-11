@@ -141,11 +141,18 @@ local keys = {
   { key = "x", mods = "LEADER", action = act({ CloseCurrentPane = { confirm = true } }) },
   { key = "f", mods = "LEADER", action = act.TogglePaneZoomState },
   
-  -- ペイン最小化 / 復元 (CTRL+SHIFT+C)
+  -- CTRL+SHIFT+C: 文字を選んでいればコピー、選んでいなければペイン最小化 / 復元。
+  -- Omarchy の Universal copy (SUPER+C) は端末に CTRL+SHIFT+C を送るので、選択中は
+  -- コピーにしないと SUPER+C でペインが縮んでしまう
   {
     key = "c",
     mods = "CTRL|SHIFT",
     action = wezterm.action_callback(function(window, pane)
+      local selection = window:get_selection_text_for_pane(pane)
+      if selection and selection ~= "" then
+        window:perform_action(act.CopyTo("ClipboardAndPrimarySelection"), pane)
+        return
+      end
       local dims = pane:get_dimensions()
       local id = pane:pane_id()
       if dims.viewport_rows <= 1 then
