@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+# 手元から計算機たち (~/.config/dotfiles/fleet.toml) をまとめて見る・ジョブを投げる。
+#
+#   fleet [status]                          各機械の稼働・CPU・メモリ・GPU・pueue のジョブ数を一覧
+#   fleet jobs [host]                       pueue のジョブ一覧 (全機械か、指定した機械)
+#   fleet run <host> [-g group] [-l label] [-d dir] -- <cmd...>
+#                                           host の pueue にジョブを入れる (dir は host 側。既定はホーム)
+#   fleet log <host> <id> [lines]           ジョブのログの末尾
+#   fleet follow <host> <id>                ジョブの出力を追いかける (Ctrl+C で抜ける。ジョブは止まらない)
+#   fleet ssh <host>                        その機械に入る
+#   fleet hosts                             一覧の中身 (短い名前・宛先・役割)
+#
+# 一覧は公開リポジトリに置かない (見本: presets/fleet.example.toml)。
+import json
+import os
+import shlex
+import subprocess
+import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "lib"))
+import fleet_config  # noqa: E402
+
+TIMEOUT = 20
+
+PROBE = r"""
+echo "LOAD $(cut -d' ' -f1 /proc/loadavg) $(nproc)"
+awk '/^MemTotal/{t=$2} /^MemAvailable/{a=$2} END{print "MEM", t, a}' /proc/meminfo
+if command -v nvidia-smi >/dev/null 2>&1; then
+  nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.total --format=csv,noheader,nounits 2>/dev/null |
+    head -1 | sed 's/^/GPU /; s/,//g'
+fi
+"""
+
+
+def die(msg):
+    print(f"fleet: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+def hosts_or_die():
+    hosts = fleet_config.load()
+    if not hosts:
+        die(f"機材の一覧がありません: {fleet_config.CONFIG} (見本: presets/fleet.example.toml)")
+    return hosts
+
+
+def host_or_die(hosts, name):
+    if name not in hosts:
+        die(f"知らない機械: {name} (一覧: {', '.join(hosts)})")
+    return hosts[name]
+
+
+def ssh(target, script, timeout=TIMEOUT):
+    return subprocess.run(
+        ["ssh", *fleet_config.SSH_OPTS, target, script],
+        capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL,
+    )
+
+
+def task_state(task):
+    """pueue のタスクから (状態, 失敗か) を返す"""
+    st = task.get("status")
+    key = st if isinstance(st, str) else next(iter(st), "?")
+    failed = False
+    if key == "Done":
+        result = st["Done"].get("result") if isinstance(st, dict) else None
+        failed = result != "Success"
+    return key, failed
+
+
+def probe(name, h):
+    script = PROBE
+    if h["pueue"]:
+        script += f'\necho "PUEUE $({fleet_config.PUEUE} status --json 2>/dev/null | tr -d "\\n")"\n'
+    try:
+        p = ssh(h["ssh"], script)
+    except subprocess.TimeoutExpired:
+        return name, None
+    if p.returncode != 0 and not p.stdout:
+        return name, None
+    info = {}
+    for line in p.stdout.splitlines():
+        tag, _, rest = line.partition(" ")
+        if tag == "LOAD":
+            load, cpus = rest.split()
+            info["load"], info["cpus"] = float(load), int(cpus)
+        elif tag == "MEM":
+            total, avail = (int(x) for x in rest.split())
+            info["mem"] = (total - avail, total)
+        elif tag == "GPU":
+            util, used, total = (int(float(x)) for x in rest.split())
+            info["gpu"] = (util, used, total)
+        elif tag == "PUEUE" and rest.strip():
+            try:
+                info["pueue"] = json.loads(rest)
+            except ValueError:
+                pass
+    return name, info
+
+
+def probe_all(hosts):
+    with ThreadPoolExecutor(max_workers=max(1, len(hosts))) as ex:
+        return dict(ex.map(lambda kv: probe(*kv), hosts.items()))
+
+
+def gib(kib):
+    return f"{kib / 1048576:.0f}G"
+
+
+def cmd_status(_args):
+    hosts = hosts_or_die()
+    results = probe_all(hosts)
+    rows = [("機械", "状態", "CPU", "メモリ", "GPU", "ジョブ", "役割")]
+    for name, h in hosts.items():
+        info = results.get(name)
+        if info is None:
+            rows.append((name, "届かない", "-", "-", "-", "-", h["role"]))
+            continue
+        cpu = f"{info['load'] / info['cpus'] * 100:.0f}% ({info['cpus']})" if "load" in info else "?"
+        mem = f"{gib(info['mem'][0])}/{gib(info['mem'][1])}" if "mem" in info else "?"
+        gpu = "-"
+        if "gpu" in info:
+            u, used, total = info["gpu"]
+            gpu = f"{u}% {used / 1024:.1f}/{total / 1024:.0f}G"
+        jobs = "-"
+        if "pueue" in info:
+            counts = {"Running": 0, "Queued": 0, "Failed": 0}
+            for t in info["pueue"].get("tasks", {}).values():
+                key, failed = task_state(t)
+                if failed:
+                    counts["Failed"] += 1
+                elif key in counts:
+                    counts[key] += 1
+            jobs = f"実行{counts['Running']} 待ち{counts['Queued']}" + (f" 失敗{counts['Failed']}" if counts["Failed"] else "")
+        rows.append((name, "稼働", cpu, mem, gpu, jobs, h["role"]))
+    print_table(rows)
+
+
+def width(s):
+    return sum(2 if ord(c) > 0x2E80 else 1 for c in s)
+
+
+def print_table(rows):
+    cols = len(rows[0])
+    w = [max(width(str(r[i])) for r in rows) for i in range(cols)]
+    for r in rows:
+        print("  ".join(str(c) + " " * (w[i] - width(str(c))) for i, c in enumerate(r)).rstrip())
+
+
+def fmt_time(ts):
+    if not ts:
+        return ""
+    try:
+        from datetime import datetime
+        return datetime.fromisoformat(ts).astimezone().strftime("%m/%d %H:%M")
+    except ValueError:
+        return ""
+
+
+def cmd_jobs(args):
+    hosts = hosts_or_die()
+    if args:
+        hosts = {args[0]: host_or_die(hosts, args[0])}
+    hosts = {n: h for n, h in hosts.items() if h["pueue"]}
+    results = probe_all(hosts)
+    rows = [("機械", "ID", "状態", "グループ", "開始", "ラベル/コマンド")]
+    for name in hosts:
+        info = results.get(name)
+        if info is None or "pueue" not in info:
+            rows.append((name, "-", "届かない", "", "", ""))
+            continue
+        for tid, t in sorted(info["pueue"].get("tasks", {}).items(), key=lambda kv: int(kv[0])):
+            key, failed = task_state(t)
+            state = {"Running": "実行中", "Queued": "待ち", "Paused": "一時停止", "Stashed": "保留",
+                     "Locked": "待ち"}.get(key, key)
+            if key == "Done":
+                state = "失敗" if failed else "成功"
+            st = t.get("status")
+            start = st.get(key, {}).get("start") if isinstance(st, dict) and isinstance(st.get(key), dict) else None
+            label = t.get("label") or t.get("original_command") or t.get("command", "")
+            rows.append((name, tid, state, t.get("group", ""), fmt_time(start), label[:60]))
+    print_table(rows)
+
+
+def cmd_run(args):
+    hosts = hosts_or_die()
+    if "--" not in args or not args:
+        die("使い方: fleet run <host> [-g group] [-l label] [-d dir] -- <cmd...>")
+    sep = args.index("--")
+    head, cmd = args[:sep], args[sep + 1:]
+    if not head or not cmd:
+        die("使い方: fleet run <host> [-g group] [-l label] [-d dir] -- <cmd...>")
+    h = host_or_die(hosts, head[0])
+    opts = {"-g": None, "-l": None, "-d": None}
+    rest = head[1:]
+    while rest:
+        flag = rest.pop(0)
+        if flag not in opts or not rest:
+            die(f"知らないオプション: {flag}")
+        opts[flag] = rest.pop(0)
+    add = ["add", "--print-task-id"]
+    if opts["-g"]:
+        add += ["-g", opts["-g"]]
+    if opts["-l"]:
+        add += ["-l", opts["-l"]]
+    # dir は host 側のパス。~ で始まるならホームからの相対にする (ssh 先のシェルで展開させない)
+    workdir = opts["-d"] or "~"
+    cd = 'cd "$HOME"' if workdir == "~" else (
+        f'cd "$HOME"/{shlex.quote(workdir[2:])}' if workdir.startswith("~/") else f"cd {shlex.quote(workdir)}")
+    # コマンドは 1 つの文字列として pueue に渡す (pueue はそれをシェルで実行する)
+    script = f"{cd} && {fleet_config.PUEUE} {' '.join(shlex.quote(a) for a in add)} -- {shlex.quote(shlex.join(cmd))}"
+    p = ssh(h["ssh"], script)
+    if p.returncode != 0:
+        die((p.stderr or p.stdout).strip() or f"ssh が失敗 (終了コード {p.returncode})")
+    tid = p.stdout.strip()
+    print(f"{head[0]} にジョブ {tid} を入れました (fleet follow {head[0]} {tid} で出力を追う)")
+    # labwatch がすぐ拾えるよう、バーの状態を更新しておく (失敗しても無視)
+    labwatch = os.path.join(os.path.dirname(os.path.realpath(__file__)), "labwatch")
+    subprocess.Popen([labwatch, "poll"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def need_id(args, usage):
+    if len(args) < 2 or not args[1].isdigit():
+        die(f"使い方: {usage}")
+
+
+def cmd_log(args):
+    need_id(args, "fleet log <host> <id> [lines]")
+    h = host_or_die(hosts_or_die(), args[0])
+    lines = args[2] if len(args) > 2 and args[2].isdigit() else "40"
+    # pueue の --lines は出力が出ないことがあるので、--full の末尾を切る (見出しの約 10 行も含めて)
+    os.execvp("ssh", ["ssh", *fleet_config.SSH_OPTS, h["ssh"],
+                      f"{fleet_config.PUEUE} log {args[1]} --full | tail -n {int(lines) + 10}"])
+
+
+def cmd_follow(args):
+    need_id(args, "fleet follow <host> <id>")
+    h = host_or_die(hosts_or_die(), args[0])
+    os.execvp("ssh", ["ssh", "-t", h["ssh"], f"{fleet_config.PUEUE} follow {args[1]}"])
+
+
+def cmd_ssh(args):
+    if not args:
+        die("使い方: fleet ssh <host>")
+    h = host_or_die(hosts_or_die(), args[0])
+    os.execvp("ssh", ["ssh", h["ssh"]])
+
+
+def cmd_hosts(_args):
+    hosts = hosts_or_die()
+    rows = [("名前", "宛先", "GPU", "pueue", "役割")]
+    for name, h in hosts.items():
+        rows.append((name, h["ssh"], "o" if h["gpu"] else "", "o" if h["pueue"] else "", h["role"]))
+    print_table(rows)
+
+
+COMMANDS = {
+    "status": cmd_status, "jobs": cmd_jobs, "run": cmd_run, "log": cmd_log,
+    "follow": cmd_follow, "ssh": cmd_ssh, "hosts": cmd_hosts,
+}
+
+
+def main():
+    args = sys.argv[1:]
+    cmd = args.pop(0) if args else "status"
+    if cmd in ("-h", "--help", "help"):
+        print(open(__file__).read().split("\nimport ")[0].replace("#!/usr/bin/env python3\n", "").replace("# ", "").replace("#", ""))
+        return
+    if cmd not in COMMANDS:
+        die(f"知らないコマンド: {cmd} (fleet help)")
+    started = time.time()
+    COMMANDS[cmd](args)
+    if cmd in ("status", "jobs") and sys.stdout.isatty():
+        print(f"\n({time.time() - started:.1f} 秒)", file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()
