@@ -27,8 +27,6 @@ shellcheck = "latest"
 "aqua:muesli/duf" = "latest"
 hyperfine = "latest"
 "aqua:dalance/procs" = "latest"
-# btop: 機械ごとの版をそろえる (fleet top が全台で並べる。apt の版は古く GPU を出せない)
-btop = "latest"
 "aqua:bootandy/dust" = "latest"
 # presenterm: Markdown のスライドを端末で発表する (画像・コードの強調・発表者ノート)。配色は generate-cli-theme が Omarchy から作る
 "github:mfontanini/presenterm" = "latest"
