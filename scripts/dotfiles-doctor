@@ -97,8 +97,10 @@ else
 fi
 
 # scriptsは全て実行可能であること
-# (scripts/lib/ は source 専用のライブラリなので対象外)
-non_exec=$(find scripts -path scripts/lib -prune -o -type f ! -perm -u+x -print | tr '\n' ' ')
+# (scripts/lib/ は source 専用のライブラリ、*.conf は設定ファイル、__pycache__ は
+#  Python が作るキャッシュなので対象外)
+non_exec=$(find scripts \( -path scripts/lib -o -path scripts/__pycache__ \) -prune \
+  -o -type f ! -name '*.conf' ! -perm -u+x -print | tr '\n' ' ')
 if [[ -z $non_exec ]]; then
   pass "All scripts are executable"
 else
