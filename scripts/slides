@@ -138,10 +138,19 @@ present() {
   need_file "$file"
   need_presenterm
   file=$(deck_of "$file")
-  fullscreen
+  # もとから全画面ならそのまま (切り替えると逆に縮んでしまう)。こちらで全画面にしたときだけ、
+  # 終わったとき (Ctrl+C で止めたときも) 元に戻す
+  local was_full=0
+  if on_hyprland && command -v jq >/dev/null; then
+    [[ $(hyprctl activewindow -j 2>/dev/null | jq -r '.fullscreen // 0') != 0 ]] && was_full=1
+  fi
+  if ((was_full == 0)); then
+    fullscreen
+    trap 'fullscreen; trap - EXIT INT TERM' EXIT
+    trap 'exit 130' INT TERM
+  fi
   # -p: 発表モード (書いている途中の注意表示を出さない)。ノートは slides notes の窓に送る
   presenterm -p --publish-speaker-notes "$file" || true
-  fullscreen
 }
 
 notes() {
