@@ -39,7 +39,8 @@ export ZENO_HOME="${XDG_CONFIG_HOME:-$HOME/.config}/zeno"
 # 起動のたびに走る `deno cache` (約11ms) を省く。zeno 更新後に補完が壊れたら一度 unset して起動すれば作り直される
 export ZENO_DISABLE_EXECUTE_CACHE_COMMAND=1
 
-if [[ ! -r "$sheldon_cache" || "$sheldon_toml" -nt "$sheldon_cache" ]]; then
+# 空のとき (sheldon が入る前の初回起動で作られた) も作り直す
+if [[ ! -s "$sheldon_cache" || "$sheldon_toml" -nt "$sheldon_cache" ]]; then
   mkdir -p "$cache_dir"
   command sheldon source > "$sheldon_cache"
 fi
