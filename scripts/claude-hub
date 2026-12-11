@@ -18,6 +18,8 @@
 #                           プロジェクトを母艦に載せる。手元のフォルダなら未コミットの変更ごと母艦の ~/<名前> に
 #                           コピーし、そのフォルダでの Claude の会話の履歴も移す (パスは母艦のものに書き換える)。
 #                           URL なら母艦で clone する。何度流しても差分だけ送る (手元は消さない)
+#   claude-hub settings     手元の Claude Code の設定 (モデル・フック・テーマ・プラグイン・入力の履歴・巻き戻しの記録・
+#                           プロジェクトごとの許可) を母艦にそろえる。パスは母艦のものに書き換える。何度流してもよい
 #
 # 母艦のホスト名は ~/.config/dotfiles/claude-hub に1行で書く (公開リポジトリには書かない)。
 # 仕組みの詳しい説明は Claude のスキル claude-hub (claude-skills/.claude/skills/claude-hub/SKILL.md)。
@@ -131,6 +133,32 @@ adopt() {
     fi
   fi
   echo "== 完了。claude-hub の一覧で「↻ ~/$name の前回の会話の続き」か「＋ ~/$name で新しい Claude」を選ぶ"
+}
+
+sync_settings() {
+  is_local && { echo "母艦の上では流さない (手元のラップトップから流す)" >&2; exit 1; }
+  local c="$HOME/.claude" stage
+  stage=$(mktemp -d)
+  trap 'rm -rf "$stage"' RETURN
+  cp "$c/settings.json" "$stage/" 2>/dev/null || echo '{}' >"$stage/settings.json"
+  cp "$c/history.jsonl" "$stage/" 2>/dev/null || : >"$stage/history.jsonl"
+  # ~/.claude.json は認証まわりも入っているので、プロジェクトごとの設定だけを送る
+  jq '.projects // {}' "$HOME/.claude.json" >"$stage/projects.json" 2>/dev/null || echo '{}' >"$stage/projects.json"
+  echo "== 設定を母艦に送る"
+  ssh "$host" 'mkdir -p "$HOME/.cache/claude-hub-sync" && chmod 700 "$HOME/.cache/claude-hub-sync"'
+  rsync -a "$stage/" "$HERE/lib/claude-settings-merge.py" "$host:.cache/claude-hub-sync/"
+  # shellcheck disable=SC2029  # 手元の $HOME を引数として渡す
+  ssh "$host" "python3 \"\$HOME/.cache/claude-hub-sync/claude-settings-merge.py\" \"\$HOME/.cache/claude-hub-sync\" $(printf '%q' "$HOME") && rm -rf \"\$HOME/.cache/claude-hub-sync\""
+  echo "== テーマと巻き戻しの記録"
+  [[ -d $c/themes ]] && rsync -a "$c/themes/" "$host:.claude/themes/"
+  [[ -d $c/file-history ]] && rsync -a "$c/file-history/" "$host:.claude/file-history/"
+  echo "== プラグイン"
+  local plugin
+  for plugin in $(jq -r '.enabledPlugins // {} | to_entries[] | select(.value) | .key' "$c/settings.json"); do
+    # shellcheck disable=SC2029
+    ssh "$host" "\"\$HOME/.local/bin/claude\" plugin install $(printf '%q' "$plugin") --scope user 2>&1 | tail -1"
+  done
+  echo "== 完了"
 }
 
 list() {
@@ -346,6 +374,7 @@ case ${1:-} in
   menu) menu ;;
   setup) setup ;;
   adopt) shift; adopt "$@" ;;
-  -h | --help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//' ;;
+  settings) sync_settings ;;
+  -h | --help) sed -n '2,27p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) echo "usage: claude-hub [attach | new <dir> [--continue] | open <n> | ls | repos | setup | adopt <dir|url> [name]]" >&2; exit 1 ;;
 esac
