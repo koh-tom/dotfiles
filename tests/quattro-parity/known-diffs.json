@@ -76,5 +76,6 @@
   "キーバインド (個人キーの実効動作):ALT+SUPER+right": "2026-12-11 変更: 3.x では既定の moveintogroup と自分のワークスペース移動が両方走っていた。既定を hl.unbind で外し、移動だけにした",
   "キーバインド (個人設定):ALT+SUPER+m": "2026-12-12 追加: SUPER+ALT+M で計算機たちの btop を並べて見る (scripts/fleet top)",
   "キーバインド (個人キーの実効動作):ALT+SUPER+m": "2026-12-12 追加: SUPER+ALT+M で計算機たちの btop を並べて見る (scripts/fleet top)",
-  "ウィンドウルール:match={'class': 'fleet-top'}": "2026-12-12 追加: fleet top の窓を浮かせて画面いっぱい近くに広げる"
+  "ウィンドウルール:match={'class': 'fleet-top'}": "2026-12-12 追加: fleet top の窓を浮かせて画面の中央に開く",
+  "ウィンドウルール:match={'class': 'fleet-btop'}": "2026-12-12 追加: fleet btop の窓を浮かせて画面いっぱい近くに広げる"
 }
