@@ -39,8 +39,10 @@ local ICONS = {
   ssh = wezterm.nerdfonts.md_server,
 }
 
--- キャッシュ用変数
-local last_color = nil
+-- キャッシュ用変数: ペインごとに最後に送ったカーソル色 (pane_id -> color)。
+-- 1 つの変数だと、同じワークスペースで開いた新しいペインに色が送られない
+local last_color = {}
+local last_color_count = 0
 
 -- =============================================================================
 -- ヘルパー関数
@@ -244,8 +246,16 @@ function module.apply_to_config(_)
     window:set_right_status(wezterm.format(right_status))
 
     -- カーソル色変更
-    if last_color ~= color then
-      last_color = color
+    local pane_id = pane:pane_id()
+    if last_color[pane_id] ~= color then
+      if last_color[pane_id] == nil then
+        last_color_count = last_color_count + 1
+        -- 閉じたペインの分が溜まり続けないよう、多くなったら作り直す
+        if last_color_count > 200 then
+          last_color, last_color_count = {}, 1
+        end
+      end
+      last_color[pane_id] = color
       pane:inject_output("\x1b]12;" .. color .. "\x1b\\")
     end
   end)
