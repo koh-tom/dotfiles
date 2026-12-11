@@ -5,6 +5,9 @@
 #   fleet jobs [host]                       pueue のジョブ一覧 (全機械か、指定した機械)
 #   fleet run <host> [-g group] [-l label] [-d dir] -- <cmd...>
 #                                           host の pueue にジョブを入れる (dir は host 側。既定はホーム)
+#   fleet vivado <host> [-l label] [-d dir] <script.tcl> [tclargs...]
+#                                           Vivado をバッチで流すジョブを fpga グループに入れる
+#                                           (fleet.toml の xilinx: settings64.sh か Vivado のフォルダ。ログは dir/<script>.log)
 #   fleet log <host> <id> [lines]           ジョブのログの末尾
 #   fleet follow <host> <id>                ジョブの出力を追いかける (Ctrl+C で抜ける。ジョブは止まらない)
 #   fleet ssh <host>                        その機械に入る
@@ -223,6 +226,40 @@ def cmd_run(args):
     subprocess.Popen([labwatch, "poll"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def cmd_vivado(args):
+    usage = "fleet vivado <host> [-l label] [-d dir] <script.tcl> [tclargs...]"
+    if not args:
+        die(f"使い方: {usage}")
+    hosts = hosts_or_die()
+    name = args[0]
+    h = host_or_die(hosts, name)
+    rest = args[1:]
+    opts = {"-l": None, "-d": None}
+    while rest and rest[0] in opts:
+        flag = rest.pop(0)
+        if not rest:
+            die(f"使い方: {usage}")
+        opts[flag] = rest.pop(0)
+    if not rest:
+        die(f"使い方: {usage}")
+    tcl, tclargs = rest[0], rest[1:]
+    stem = os.path.splitext(os.path.basename(tcl))[0]
+    vivado = ["vivado", "-mode", "batch", "-nojournal", "-log", f"{stem}.log", "-source", tcl]
+    if tclargs:
+        vivado += ["-tclargs", *tclargs]
+    command = shlex.join(vivado)
+    # xilinx は settings64.sh か、Vivado の入っているフォルダ (bin/vivado がある所)
+    x = h["xilinx"]
+    if x.endswith(".sh"):
+        command = f". {shlex.quote(x)} && {command}"
+    elif x:
+        command = f"PATH={shlex.quote(x.rstrip('/') + '/bin')}:\"$PATH\" {command}"
+    run = [name, "-g", "fpga", "-l", opts["-l"] or f"vivado {stem}"]
+    if opts["-d"]:
+        run += ["-d", opts["-d"]]
+    cmd_run([*run, "--", command])
+
+
 def need_id(args, usage):
     if len(args) < 2 or not args[1].isdigit():
         die(f"使い方: {usage}")
@@ -260,7 +297,7 @@ def cmd_hosts(_args):
 
 COMMANDS = {
     "status": cmd_status, "jobs": cmd_jobs, "run": cmd_run, "log": cmd_log,
-    "follow": cmd_follow, "ssh": cmd_ssh, "hosts": cmd_hosts,
+    "follow": cmd_follow, "ssh": cmd_ssh, "hosts": cmd_hosts, "vivado": cmd_vivado,
 }
 
 
