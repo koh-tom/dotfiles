@@ -3,8 +3,10 @@
 # Waybar用: 稼働中のClaude Codeセッション数をJSONで出力する。
 # 0件のときはtextを空にしてモジュールごと隠す。
 
-count=$(pgrep -xc claude 2>/dev/null)
-count=${count:-0}
+# 公式インストーラの Claude Code はプロセス名が版番号になるので、起動パス
+# (~/.local/share/claude/versions/<版>) でも数える
+count=$(ps -eo comm=,args= 2>/dev/null |
+  awk '$1 == "claude" || $2 ~ /\/claude\/versions\// { n++ } END { print n + 0 }')
 
 if (( count == 0 )); then
   printf '{"text":"","class":"idle","tooltip":"Claude Code: no sessions"}\n'
