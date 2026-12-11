@@ -1,0 +1,39 @@
+#!/bin/bash
+# バッテリー残量を LimitGauge 用の Waybar 形式 JSON で出す (Quattro バー用)。
+#   percentage … 残量 (%)
+#   class      … 充電中なら "charging" (ゲージが緑になる)
+#   marker     … 充電の上限 (battery-limit で 80% にしているとき、その位置に目盛り)
+# 電池のない機械では何も出さない (ゲージは 0% のまま)。
+set -uo pipefail
+BAT=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -1)
+[[ -n $BAT ]] || { printf '{}\n'; exit 0; }
+
+cap=$(cat "$BAT/capacity" 2>/dev/null || echo 0)
+status=$(cat "$BAT/status" 2>/dev/null || echo Unknown)
+end=$(cat "$BAT/charge_control_end_threshold" 2>/dev/null || echo 100)
+
+class=""
+case $status in
+  Charging) class=charging; state="充電中" ;;
+  Discharging) state="放電中" ;;
+  Full) state="満充電" ;;
+  "Not charging") state="充電を止めている" ;;
+  *) state=$status ;;
+esac
+
+# 残り時間は UPower から (出せないときは省く)
+eta=$(upower -i "/org/freedesktop/UPower/devices/battery_${BAT##*/}" 2>/dev/null |
+  awk -F': *' '/time to (empty|full)/ { print $2; exit }')
+
+tip="バッテリー: $state"
+[[ -n $eta ]] && tip+=" (あと $eta)"
+if ((end < 100)); then
+  tip+="\\n充電の上限: ${end}% (白い目盛り)"
+  marker=",\"marker\":$end"
+else
+  tip+="\\n充電の上限: なし"
+  marker=""
+fi
+tip+="\\nクリック: 充電の上限を切り替える"
+
+printf '{"percentage":%d,"class":"%s","tooltip":"%s"%s}\n' "$cap" "$class" "$tip" "$marker"
