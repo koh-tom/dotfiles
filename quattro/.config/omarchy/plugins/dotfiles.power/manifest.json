@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "dotfiles.power",
+  "name": "Battery Gauge",
+  "version": "1.0.0",
+  "author": "koh-tom",
+  "description": "Omarchy の電源パネル (omarchy.power) の複製。バーの表示を数字付きのリミットゲージにしたもの",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Battery Gauge",
+    "description": "Battery, power profile, and system stats",
+    "category": "System",
+    "allowMultiple": false
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.power"
+  }
+}
