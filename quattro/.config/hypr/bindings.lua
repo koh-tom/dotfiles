@@ -2,8 +2,8 @@
 --
 -- .conf の bindd は「Omarchy 既定に追加」(同じキーの既定動作は消えない) なので、
 -- 忠実移植として o.bind (追加) を使い、o.rebind (置換) は使わない。
--- 結果、現状と同じく SUPER+T / SUPER+ALT+←→ は既定動作と両方が実行される。
--- (意図的でなければ o.rebind に変えるだけで直る。tests/quattro-parity の報告参照)
+-- ただし SUPER+T と SUPER+ALT+←→ だけは 2026-12-11 に置き換えにした: 既定 (窓のフローティング
+-- 切り替え / 窓をグループへ) と両方走っていて、WezTerm を開くと直前の窓が浮く等の邪魔になっていたため。
 --
 -- コマンド文字列は .conf と一字一句同じにしてある (o.launch 等のヘルパは使わない)。
 -- ヘルパを使うと引用符の付き方が変わり、検証で差分として出てしまうため。
@@ -23,7 +23,7 @@ o.bind("SUPER + SHIFT + D", "Docker", "omarchy-launch-tui lazydocker")
 o.bind("SUPER + SHIFT + G", "Signal", 'omarchy-launch-or-focus ^signal$ "uwsm-app -- signal-desktop"')
 o.bind("SUPER + SHIFT + O", "Obsidian", 'omarchy-launch-or-focus ^obsidian$ "uwsm-app -- obsidian"')
 o.bind("SUPER + SHIFT + W", "Typora", "uwsm-app -- typora --enable-wayland-ime")
-o.bind("SUPER + T", "Wezterm", "wezterm")
+o.rebind("SUPER + T", "Wezterm", "wezterm")
 
 -- Web apps (.conf では URL の # を ## と書く必要があったが Lua では不要)
 o.bind("SUPER + SHIFT + A", "ChatGPT", 'omarchy-launch-webapp "https://chatgpt.com"')
