@@ -39,6 +39,8 @@ jobs:
           shellcheck -S warning omarchy/.config/omarchy/hooks/*
           shellcheck -S warning tests/quattro-parity/run tests/quattro-parity/capture-baseline
           shellcheck -S warning --shell=bash omarchy/.config/omarchy/extensions/menu.sh
+          shellcheck -S warning zsh/.config/zsh/scripts/starship_directory.sh \
+            quattro/.config/omarchy/plugins/dotfiles.lock/poster.sh
 
       - name: Python compile
         run: |
