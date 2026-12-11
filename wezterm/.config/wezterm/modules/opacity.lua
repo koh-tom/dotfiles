@@ -8,6 +8,10 @@ local module = {}
 -- 非フォーカス時だけ変えたくなったら UNFOCUSED を下げる。
 module.FOCUSED = 0.82
 module.UNFOCUSED = 0.82
+-- 一覧などを読むための窓 (scripts/fleet top など) は WEZTERM_OPAQUE を付けて開き、透かさない
+if os.getenv("WEZTERM_OPAQUE") then
+  module.FOCUSED, module.UNFOCUSED = 1.0, 1.0
+end
 
 function module.apply_to_config(config)
   wezterm.on("window-focus-changed", function(window, pane)

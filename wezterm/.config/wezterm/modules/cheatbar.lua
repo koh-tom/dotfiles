@@ -359,7 +359,7 @@ end
 -- 背景レイヤー
 -- =============================================================================
 
-local DEFAULT_OPACITY = 0.82 -- modules/opacity.lua の FOCUSED と揃える
+local DEFAULT_OPACITY = os.getenv("WEZTERM_OPAQUE") and 1.0 or 0.82 -- modules/opacity.lua の FOCUSED と揃える
 local WALLPAPER = require("omarchy_theme").current_dir() .. "/background"
 
 -- window_id -> { opacity, wallpaper, image, tip, win_w, win_h, cell_h, metrics }
