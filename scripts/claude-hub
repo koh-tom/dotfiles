@@ -61,12 +61,15 @@ in_hub_tmux() {
   is_local && [[ ${TMUX:-} == */hub,* ]]
 }
 
+# 母艦の tmux が止まっていたら、まずサービスから立てる (スマホ用の rc の窓もできる)。だめなら素の tmux で立てる
+ENSURE_HUB="$TMUX_CMD has-session -t claude 2>/dev/null || { systemctl --user reset-failed claude-hub.service; systemctl --user start claude-hub.service; } >/dev/null 2>&1; $TMUX_CMD has-session -t claude 2>/dev/null || $TMUX_CMD new-session -d -s claude -c \"\$HOME\""
+
 attach() {
   if in_hub_tmux; then
     eval "$TMUX_CMD switch-client -t claude"
     return
   fi
-  on_hub -t "$TMUX_CMD new-session -A -s claude -c \"\$HOME\""
+  on_hub -t "$ENSURE_HUB; $TMUX_CMD attach-session -t claude"
 }
 
 # 窓 n だけを見る: claude にグループした使い捨てのセッションでつなぐ。
@@ -97,7 +100,7 @@ new_claude() {
   else
     q=$(printf '%q' "$dir")
   fi
-  idx=$(on_hub "$TMUX_CMD has-session -t claude 2>/dev/null || $TMUX_CMD new-session -d -s claude -c \"\$HOME\"
+  idx=$(on_hub "$ENSURE_HUB
     cd $q || { echo \"母艦に $dir がありません\" >&2; exit 1; }
     $TMUX_CMD new-window -P -F '#{window_index}' -t claude -c \"\$PWD\" \"$cmd\"")
   open_window "$idx"
@@ -349,9 +352,9 @@ Type=forking
 ExecStart=%h/.local/bin/tmux -L hub -f %h/.config/dotfiles/claude-hub-tmux.conf new-session -d -s claude -n rc -c %h/hub "exec zsh -ic '%h/.local/bin/claude remote-control --name hub; exec zsh -i'"
 # 先に止まっていても失敗扱いにしない (- 付き)
 ExecStop=-%h/.local/bin/tmux -L hub kill-server
-# 窓が全部閉じるなどで tmux が終わっても、母艦の待ち受けを立て直す
-Restart=always
-RestartSec=5
+# 自動では立て直さない (使っている最中に同じ名前のセッションとぶつかるため)。
+# 止まっていたら、hub でつなぐときにこのサービスから立て直す (ensure_hub)
+Restart=no
 
 [Install]
 WantedBy=default.target
