@@ -115,7 +115,9 @@ local function create_fzf_selector()
       return
     end
 
-    local tmp = "/tmp/wezterm_claude_" .. os.time()
+    -- 画面の中身 (直近 40 行) を書くので、/tmp (誰でも読める) ではなく本人だけの XDG_RUNTIME_DIR に置く
+    local tmp_dir = os.getenv("XDG_RUNTIME_DIR") or "/tmp"
+    local tmp = tmp_dir .. "/wezterm_claude_" .. os.time()
     local sessions_file = tmp .. ".jsonl"
     local fzf_input = tmp .. ".txt"
     local result_file = tmp .. ".res"
