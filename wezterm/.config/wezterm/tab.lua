@@ -174,8 +174,12 @@ function module.apply_to_config(config)
     end
 
     -- Claude Code検出キャッシュ
-    local process_name = basename(pane:get_foreground_process_name() or "")
+    local process_path = pane:get_foreground_process_name() or ""
+    local process_name = basename(process_path)
     local pane_title = pane:get_title() or ""
+    -- 公式インストーラの Claude Code は実体が ~/.local/share/claude/versions/<版> なので
+    -- 名前 (版番号) ではなくパスでも見る (cheatbar.lua と同じ)
+    if process_path:find("/claude/versions/", 1, true) then process_name = "claude" end
     if is_claude_process(process_name, pane_title) then
       claude_cache[pane_id] = true
     elseif (process_name == "zsh" or process_name == "bash" or process_name == "fish")
