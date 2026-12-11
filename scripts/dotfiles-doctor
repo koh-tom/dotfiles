@@ -113,15 +113,18 @@ else
 fi
 
 # Spursテーマの生成物が揃っていること。一覧は build_theme.py 自身に聞く
-# (Quattro: 同梱テーマと同じ最小構成 / 3.x: 全アプリ分)
-spurs_missing=""
-while IFS= read -r f; do
-  [[ -f themes/spurs/$f ]] || spurs_missing+="$f "
-done < <(python3 -B tools/build_theme.py --list)
-if [[ -z $spurs_missing ]]; then
-  pass "Spurs theme is complete"
-else
-  fail "Spurs theme missing files (run: mise run install-spurs): $spurs_missing"
+# (Quattro: 同梱テーマと同じ最小構成 / 3.x: 全アプリ分)。
+# 生成物は Omarchy のテーマとして使うものなので、Omarchy でない機械 (Ubuntu など) では見ない
+if is_arch_omarchy; then
+  spurs_missing=""
+  while IFS= read -r f; do
+    [[ -f themes/spurs/$f ]] || spurs_missing+="$f "
+  done < <(python3 -B tools/build_theme.py --list)
+  if [[ -z $spurs_missing ]]; then
+    pass "Spurs theme is complete"
+  else
+    fail "Spurs theme missing files (run: mise run install-spurs): $spurs_missing"
+  fi
 fi
 if dotfiles_is_quattro; then
   # 3.x 用の生成物が残っていると omarchy-theme-set-templates がテンプレート生成を飛ばす
