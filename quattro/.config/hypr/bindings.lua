@@ -39,5 +39,8 @@ o.bind("SUPER + SHIFT + ALT + X", "X Post", 'omarchy-launch-webapp "https://x.co
 
 -- Ubuntu/GNOME 風: workspace 左右移動
 --   bind = SUPER ALT, left, workspace, e-1   (bind = 説明なし)
+--   既定の「窓をグループへ」(SUPER+ALT+LEFT/RIGHT) は外して、移動だけにする
+hl.unbind("SUPER + ALT + LEFT")
+hl.unbind("SUPER + ALT + RIGHT")
 hl.bind("SUPER + ALT + left", hl.dsp.focus({ workspace = "e-1" }))
 hl.bind("SUPER + ALT + right", hl.dsp.focus({ workspace = "e+1" }))
