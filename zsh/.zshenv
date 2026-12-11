@@ -22,6 +22,12 @@ else
   export STARSHIP_CONFIG="$XDG_CONFIG_HOME/starship.toml"
 fi
 
+# ssh の鍵の預け先: SSH_AUTH_SOCK が無いか、指す先が無いとき (WezTerm の中継が切れているなど) は
+# systemd の ssh-agent (systemctl --user enable --now ssh-agent.socket) を使う
+if [[ ! -S ${SSH_AUTH_SOCK:-} && -S ${XDG_RUNTIME_DIR:-/run/user/$UID}/ssh-agent.socket ]]; then
+  export SSH_AUTH_SOCK=${XDG_RUNTIME_DIR:-/run/user/$UID}/ssh-agent.socket
+fi
+
 # ZDOTDIR
 export ZDOTDIR=$XDG_CONFIG_HOME/zsh
 
