@@ -23,7 +23,7 @@ scripts/migrate-to-quattro verify         # 実機の hyprctl binds と移行前
 | `~/.config/hypr/hyprland.conf` | `.config/hypr/hyprland.lua` | 既定バインドから `applications.lua` を外す。3.x はアプリ起動を全部個人の bindings が持っていたため、そのままだと二重起動になる |
 | `~/.config/hypr/bindings.conf` | `.config/hypr/bindings.lua` | コマンド文字列は一字一句同じ。既定に「追加」する意味も同じ (`o.bind`) |
 | `~/.config/hypr/input.conf` | `.config/hypr/input.lua` | |
-| `~/.config/hypr/looknfeel.conf` / `autostart.conf` | 同名 `.lua` | どちらも中身が全部コメントで、上書きは無し |
+| `~/.config/hypr/looknfeel.conf` / `autostart.conf` | 同名 `.lua` | 移植した時点ではどちらも中身が全部コメントだった。`looknfeel.lua` はその後 (2026-11-18〜) 角丸・隙間・影・アニメーション・inner glow を足した |
 | `~/.config/hypr/monitors.conf` | `seed/hypr/monitors.lua` | ホスト固有ファイルなので stow しない。`post` でコピーする |
 | `hyprland.conf` 直書きの cliphist | `personal/clipboard-history.lua` | Walker が無くなったら標準のクリップボードパネルを開く |
 | `hypr/.config/hypr/dropdown.conf` | `personal/dropdown.lua` | Quattro 既定の SUPER+` (Quake コンソール) は置き換える |
