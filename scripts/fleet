@@ -2,6 +2,8 @@
 # 手元から計算機たち (~/.config/dotfiles/fleet.toml) をまとめて見る・ジョブを投げる。
 #
 #   fleet [status]                          各機械の稼働・CPU・メモリ・GPU・pueue のジョブ数を一覧
+#   fleet top                               WezTerm の専用の窓を機械の数に分け、それぞれで btop を動かす
+#                                           (この機械も含む。各機械の OS の btop で、CPU・メモリ・プロセスだけ)
 #   fleet jobs [host]                       pueue のジョブ一覧 (全機械か、指定した機械)
 #   fleet run <host> [-g group] [-l label] [-d dir] -- <cmd...>
 #                                           host の pueue にジョブを入れる (dir は host 側。既定はホーム)
@@ -14,9 +16,11 @@
 #   fleet hosts                             一覧の中身 (短い名前・宛先・役割)
 #
 # 一覧は公開リポジトリに置かない (見本: presets/fleet.example.toml)。
+import base64
 import json
 import os
 import shlex
+import socket
 import subprocess
 import sys
 import time
@@ -162,6 +166,79 @@ def fmt_time(ts):
         return ""
 
 
+# fleet top 用の btop の設定 (各機械に送って -c で使う。普段の btop の設定には触れない)。
+# 4 台を 1 つの窓に並べても入るよう、CPU・メモリ・プロセスだけにする
+TOP_BTOP_CONF = """\
+color_theme = "current"
+theme_background = true
+truecolor = true
+shown_boxes = "cpu mem proc"
+update_ms = 2000
+proc_sorting = "cpu lazy"
+proc_tree = false
+show_gpu_info = "Auto"
+save_config_on_exit = false
+"""
+# 2 段に並べても各 btop が 80x24 以上になる大きさ (X13 の 1280x720 相当の画面で確かめた)
+TOP_FONT_SIZE = 7.0
+
+
+def top_command(target, name):
+    """target で fleet top 用の設定を置いて btop を動かすシェルのコマンド"""
+    # どの区画がどの機械か分かるよう、CPU の名前の欄に機械の名前を出す
+    conf = base64.b64encode((TOP_BTOP_CONF + f'custom_cpu_name = "{name}"\n').encode()).decode()
+    # LANG が無い機械 (ssh 越しの研究室マシンなど) では btop が UTF-8 を見つけられず起動しない
+    inner = (f"mkdir -p ~/.cache && echo {conf} | base64 -d > ~/.cache/fleet-btop.conf && "
+             "LANG=${LANG:-C.UTF-8} exec btop -c ~/.cache/fleet-btop.conf")
+    if target is None or fleet_config.is_local(target):
+        return f"bash -c {shlex.quote(inner)}"
+    # 非対話の ssh では ~/.local/bin が PATH に無いことがあるので、ログインシェルで btop を探す
+    return f"ssh -t -o ConnectTimeout=5 {shlex.quote(target)} {shlex.quote('bash -lc ' + shlex.quote(inner))}"
+
+
+def cmd_top(args):
+    hosts = hosts_or_die()
+    panes = []
+    if not any(fleet_config.is_local(h["ssh"]) for h in hosts.values()):
+        me = socket.gethostname().split(".")[0]
+        panes.append((me, top_command(None, me)))
+    panes += [(name, top_command(h["ssh"], name)) for name, h in hosts.items()]
+
+    if "--here" not in args:
+        # 専用の窓を、少し小さい文字で開く (今の窓を 4 つに割ると btop が入らない)
+        subprocess.Popen(
+            ["wezterm", "--config", f"font_size={TOP_FONT_SIZE}", "start", "--always-new-process",
+             "--class", "fleet-top", "--cwd", os.path.expanduser("~"), "--", os.path.realpath(__file__), "top", "--here"],
+            # WEZTERM_DROPDOWN: 一時の窓として扱い、セッションの自動復元・保存をしない
+            env={**os.environ, "WEZTERM_DROPDOWN": "1"},
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        return
+    if not os.environ.get("WEZTERM_PANE"):
+        die("fleet top --here は WezTerm の中で使います")
+
+    def guard(cmd, name):
+        # つながらないときだけ、理由を読めるように止める
+        return f"{cmd} || {{ echo; echo {shlex.quote(name + ': つながらない (Enter で閉じる)')}; read -r _; }}"
+
+    ids = [os.environ["WEZTERM_PANE"]]
+    # 2 列に並べる: 左上 (この窓) → 右上 → 左下 → 右下 → 以降は最後のものを下に割る
+    for i, (name, cmd) in enumerate(panes[1:], start=1):
+        if i == 1:
+            where = ["--pane-id", ids[0], "--right"]
+        elif i in (2, 3):
+            where = ["--pane-id", ids[i - 2], "--bottom"]
+        else:
+            where = ["--pane-id", ids[-1], "--bottom"]
+        p = subprocess.run(["wezterm", "cli", "split-pane", *where, "--percent", "50", "--",
+                            "bash", "-c", guard(cmd, name)], capture_output=True, text=True)
+        if p.returncode != 0:
+            die(f"WezTerm の分割に失敗: {p.stderr.strip()}")
+        ids.append(p.stdout.strip())
+    subprocess.run(["wezterm", "cli", "set-tab-title", "--pane-id", ids[0], "fleet top"], capture_output=True)
+    name, cmd = panes[0]
+    os.execvp("bash", ["bash", "-c", guard(cmd, name)])
+
+
 def cmd_jobs(args):
     hosts = hosts_or_die()
     if args:
@@ -297,7 +374,7 @@ def cmd_hosts(_args):
 
 
 COMMANDS = {
-    "status": cmd_status, "jobs": cmd_jobs, "run": cmd_run, "log": cmd_log,
+    "status": cmd_status, "top": cmd_top, "jobs": cmd_jobs, "run": cmd_run, "log": cmd_log,
     "follow": cmd_follow, "ssh": cmd_ssh, "hosts": cmd_hosts, "vivado": cmd_vivado,
 }
 
