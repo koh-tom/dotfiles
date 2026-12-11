@@ -64,4 +64,7 @@ dotfiles_select_packages() {
 dotfiles_prepare_dirs() {
   mkdir -p "$HOME/.config" "$HOME/.claude" "$HOME/.ssh"
   chmod 700 "$HOME/.ssh"
+  # git config --global (gh auth login など) は ~/.gitconfig が無いと dotfiles の ~/.config/git/config に
+  # 書き込むので、機械ごとの設定の置き場として空の ~/.gitconfig を先に作っておく
+  [[ -e $HOME/.gitconfig ]] || : >"$HOME/.gitconfig"
 }
