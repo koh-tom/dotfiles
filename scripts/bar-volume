@@ -13,5 +13,5 @@ sink=${sink//\"/}
 tip="音量: ${vol}%"
 [[ -n $class ]] && tip+=" (ミュート中)"
 [[ -n $sink ]] && tip+="\\n出力: $sink"
-tip+="\\nクリック: ミュート切り替え / ホイール: 音量"
+tip+="\\nクリック: ミュート切り替え / ホイール: 音量 / 右クリック: 出力の切り替え"
 printf '{"percentage":%d,"class":"%s","tooltip":"%s"}\n' "$((vol > 100 ? 100 : vol))" "$class" "$tip"
