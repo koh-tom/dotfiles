@@ -28,6 +28,15 @@ generate() {
         desc["LEADER w"] = "ワークスペース選択 (Shift+Cで新規作成)"
         desc["LEADER H"] = "Claude の母艦 (動いている Claude / 母艦のリポジトリから選んで新しいタブで開く)"
         desc["SHIFT | CTRL c"] = "ペイン最小化/復元"
+        for (i = 1; i <= 9; i++) desc["LEADER " i] = "タブ " i " へ移動"
+        desc["LEADER ,"] = "タブの名前を変える"
+        desc["LEADER o"] = "画面の URL・ファイル:行・コミットなどを選んで開く (smart open)"
+        desc["LEADER n"] = "上の帯の tip を次へ"
+        desc["LEADER h"] = "SSH 先 (tailscale / ~/.ssh/config) を選んで新しいタブで開く"
+        desc["LEADER R"] = "自動保存したセッションから選んで復元 (resurrect)"
+        desc["LEADER ["] = "前のワークスペースへ (scratch は飛ばす)"
+        desc["LEADER ]"] = "次のワークスペースへ (scratch は飛ばす)"
+        desc["LEADER Space (Physical)"] = "scratch ワークスペースの出し入れ"
       }
       /^Key Table: / { table = $0; sub(/^Key Table: /, "", table); next }
       /^Default key table/ { table = "key"; next }
