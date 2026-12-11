@@ -176,13 +176,15 @@ function M.open()
   vim.bo[buf].modifiable = false
   vim.bo[buf].bufhidden = "wipe"
 
-  local height = math.min(#lines, vim.o.lines - 4)
+  -- 狭い画面では切り詰めた大きさで中央に置く (切り詰める前の幅で計算すると座標が負になる)
+  local height = math.max(1, math.min(#lines, vim.o.lines - 4))
+  local win_w = math.max(1, math.min(width, vim.o.columns - 4))
   state.win = vim.api.nvim_open_win(buf, true, {
     relative = "editor",
-    width = math.min(width, vim.o.columns - 4),
+    width = win_w,
     height = height,
-    row = math.floor((vim.o.lines - height) / 2) - 1,
-    col = math.floor((vim.o.columns - width) / 2),
+    row = math.max(0, math.floor((vim.o.lines - height) / 2) - 1),
+    col = math.max(0, math.floor((vim.o.columns - win_w) / 2)),
     style = "minimal",
     border = "rounded",
     title = " nvim 早見表 ",
