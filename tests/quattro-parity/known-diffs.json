@@ -73,5 +73,8 @@
   "バー (Waybar → Quattro):modules-right のモジュール": "2026-12-11 変更: 音量 (omarchy.audio) のアイコンをやめて数字付きのゲージ (volume、LimitGauge) にした。ミュートと音量はゲージのクリックとホイール、出力の切り替えは右クリック。電池 (omarchy.power) は複製の dotfiles.power に置き換え、バーの表示を数字付きのゲージにした (クリックで標準と同じ電源パネル、右クリックで充電の上限の切り替え)",
   "キーバインド (個人キーの実効動作):SUPER+t": "2026-12-11 変更: 3.x では既定の togglefloating と自分の wezterm 起動が両方走っていた (WezTerm を開くと直前の窓が浮く)。o.rebind で wezterm 起動だけにした",
   "キーバインド (個人キーの実効動作):ALT+SUPER+left": "2026-12-11 変更: 3.x では既定の moveintogroup と自分のワークスペース移動が両方走っていた。既定を hl.unbind で外し、移動だけにした",
-  "キーバインド (個人キーの実効動作):ALT+SUPER+right": "2026-12-11 変更: 3.x では既定の moveintogroup と自分のワークスペース移動が両方走っていた。既定を hl.unbind で外し、移動だけにした"
+  "キーバインド (個人キーの実効動作):ALT+SUPER+right": "2026-12-11 変更: 3.x では既定の moveintogroup と自分のワークスペース移動が両方走っていた。既定を hl.unbind で外し、移動だけにした",
+  "キーバインド (個人設定):ALT+SUPER+m": "2026-12-12 追加: SUPER+ALT+M で計算機たちの btop を並べて見る (scripts/fleet top)",
+  "キーバインド (個人キーの実効動作):ALT+SUPER+m": "2026-12-12 追加: SUPER+ALT+M で計算機たちの btop を並べて見る (scripts/fleet top)",
+  "ウィンドウルール:match={'class': 'fleet-top'}": "2026-12-12 追加: fleet top の窓を浮かせて画面いっぱい近くに広げる"
 }
