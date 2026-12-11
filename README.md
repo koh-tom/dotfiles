@@ -82,7 +82,7 @@ cd ~/dotfiles
 ./scripts/bootstrap-ubuntu
 ```
 
-`bootstrap-ubuntu` は以下を順に行います: `packages/apt.txt` のパッケージ導入(WezTerm/GitHub CLIは公式apt repoを追加)、mise本体のインストール、JetBrainsMono Nerd Fontの導入、`git mise starship wezterm zsh fastfetch ssh nvim` のみをStow、`mise install` でCLIツール一式を導入。セットアップ後は同じく `mise run doctor` で診断できます(Arch/Omarchy専用チェックは自動でスキップされます)。
+`bootstrap-ubuntu` は以下を順に行います: `packages/apt.txt` のパッケージ導入(WezTerm/GitHub CLIは公式apt repoを追加)、mise本体のインストール、JetBrainsMono Nerd Fontの導入、`atuin git mise starship wezterm zsh fastfetch ssh nvim claude-skills presenterm` のみをStow (一覧は `scripts/lib/packages.sh` の `DOTFILES_TOOL_PACKAGES`)、`mise install` でCLIツール一式を導入。セットアップ後は同じく `mise run doctor` で診断できます(Arch/Omarchy専用チェックは自動でスキップされます)。
 
 日常操作は `mise run apply-ubuntu`(縮小Stowセットの再適用)以外は上記と共通です。
 
