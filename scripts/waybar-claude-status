@@ -7,7 +7,7 @@ count=$(pgrep -xc claude 2>/dev/null)
 count=${count:-0}
 
 if (( count == 0 )); then
-  printf '{"text":"","tooltip":"Claude Code: no sessions"}\n'
+  printf '{"text":"","class":"idle","tooltip":"Claude Code: no sessions"}\n'
 else
   printf '{"text":"✳ %s","class":"active","tooltip":"Claude Code: %s session(s)\\nclick: focus WezTerm"}\n' "$count" "$count"
 fi
