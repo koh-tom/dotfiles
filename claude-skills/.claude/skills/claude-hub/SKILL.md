@@ -48,6 +48,7 @@ cat ~/.config/dotfiles/claude-hub 2>/dev/null                # あればラッ�
 | `hub ls` / `hub repos` | 動いている窓 / 母艦の git リポジトリ (home から3階層、隠しフォルダ以外、外付けへのリンクもたどる) |
 | `hub menu` | WezTerm の一覧用の TSV (`open<TAB>番号<TAB>名前<TAB>場所` / `new<TAB>場所`) |
 | `hub setup` | 母艦の準備。何度実行してもよい (下記) |
+| `hub settings` | 手元の Claude Code の設定 (モデル・effort・フック・テーマ・プラグイン・↑ の入力履歴・巻き戻しの記録・プロジェクトごとの信頼と許可) を母艦にそろえる。パスは母艦のものに書き換え、母艦の remoteControlAtStartup は残す |
 | `hub adopt <フォルダ\|URL> [名前]` | ラップトップのフォルダを未コミットの変更ごと母艦の `~/<名前>` にコピーし、そこでの会話の履歴も移す (パスは母艦のものに書き換える)。URL なら母艦で clone。差分だけ送るので何度流してもよい |
 
 **見分け方 (表示):** 母艦の tmux は端末のタイトルを `󰚩 <窓名>` にする。WezTerm はそれを見て、タブを紫 (テーマの color5) の
