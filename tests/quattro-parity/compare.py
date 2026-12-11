@@ -589,10 +589,21 @@ def check_bar_outputs(rep: Report, base: Path, quattro: Path) -> None:
                 rep.add("FAIL", area, e["id"], "30秒でタイムアウト")
                 continue
             text = r.stdout.strip()
+            valid_json = True
             try:
                 data = json.loads(text) if text else {}
             except json.JSONDecodeError:
+                valid_json = False
                 data = {"text": text}
+            if e.get("source", "").endswith("LimitGauge.qml"):
+                # ゲージは percentage (0〜100 の数) を読む。読めない機械では {} を出す決まり
+                pct = data.get("percentage") if isinstance(data, dict) else None
+                ok = valid_json and isinstance(data, dict) and (
+                    data == {} or (isinstance(pct, (int, float)) and 0 <= pct <= 100))
+                rep.add("PASS" if ok else "FAIL", area, f"{e['id']}: percentage={pct!r}",
+                        f"LimitGauge 用の JSON か (percentage 0〜100 または {{}}); 出力={text[:120]!r}")
+                if e["id"] not in patterns:
+                    continue
             if e["id"] in patterns:
                 ok = re.match(patterns[e["id"]], data.get("text", "")) is not None
                 rep.add("PASS" if ok else "FAIL", area, f"{e['id']}: {data.get('text')!r}",
