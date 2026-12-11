@@ -134,7 +134,7 @@ omarchy theme set Spurs
 - **機材の一覧** は `~/.config/dotfiles/fleet.toml` (git 外、`chmod 600`)。見本は `presets/fleet.example.toml`。ホスト名・ユーザー名・アドレスは公開リポジトリに書かない
 - **ssh の別名** は `~/.config/dotfiles/ssh_config` か `~/.ssh/config.local` に書く (`ssh/.ssh/config` が `Include` する)
 - **計算機側**: `scripts/install-pueue` で pueue を sudo なしで入れる (版と sha256 を固定。pueued はユーザーの systemd で常駐)
-- **`scripts/fleet`**: `fleet` で全台の CPU・メモリ・GPU・ジョブ数、`fleet run <host> [-g group] -- '<cmd>'` でジョブを投げる、`fleet jobs` / `fleet log` / `fleet follow` で見る
+- **`scripts/fleet`**: `fleet` で全台の CPU・メモリ・GPU・ジョブ数、`fleet run <host> [-g group] -- '<cmd>'` でジョブを投げる、`fleet jobs` / `fleet log` / `fleet follow` で見る。`fleet top` (SUPER+ALT+M) で専用の窓に全台 (手元も含む) の btop を並べ、どの機械で何がどれだけ CPU・メモリ・GPU を使っているかを見る
 - **`scripts/labwatch`**: 一覧の機械の pueue を 1 分ごとに読み、終わったジョブを成功/失敗つきで通知し、バーのピル (✓ 成功 / ✗ 失敗) に出す
 - **`fleet vivado <host> [-d dir] <script.tcl>`**: Vivado をバッチで流すジョブを `fpga` グループ (同時 1 本) に入れる。Vivado の場所は一覧の `xilinx`
 - **計算機の初期設定**: `sudo ./scripts/setup-compute-node` で、ssh を鍵だけのログインにし、スリープを止め、GPU があればドライバと NVIDIA Container Toolkit を入れ、Podman (root 権限なしのコンテナ) を入れる。GPU コンテナは `podman run --device nvidia.com/gpu=all ...`
