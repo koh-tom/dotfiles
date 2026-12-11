@@ -180,7 +180,7 @@
           "type": "qml",
           "source": "~/.config/omarchy/bar/modules/LimitGauge.qml",
           "exec": "$HOME/dotfiles/scripts/bar-volume",
-          "interval": 2,
+          "interval": 5,
           "label": "VOL",
           "limit": 101,
           "padding": 4,
