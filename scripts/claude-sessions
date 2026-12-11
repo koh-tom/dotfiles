@@ -54,7 +54,10 @@ focused=$(timeout 2 wezterm cli list-clients --format json 2>/dev/null | jq -r '
 [[ $focused =~ ^-?[0-9]+$ ]] || focused=-1
 
 # claude が動いている tty ("/dev/pts/3")
-claude_ttys=$(ps -eo tty=,comm= 2>/dev/null | awk '$2 == "claude" && $1 != "?" { print "/dev/" $1 }' | sort -u |
+# 公式インストーラの Claude Code は実体が ~/.local/share/claude/versions/<版> で、
+# プロセス名 (comm) が版番号になるので、起動パスでも見る
+claude_ttys=$(ps -eo tty=,comm=,args= 2>/dev/null |
+  awk '$1 != "?" && ($2 == "claude" || $3 ~ /\/claude\/versions\//) { print "/dev/" $1 }' | sort -u |
   jq -R . | jq -s .)
 
 states='[]'
