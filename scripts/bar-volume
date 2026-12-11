@@ -1,0 +1,17 @@
+#!/bin/bash
+# 出力の音量を LimitGauge 用の Waybar 形式 JSON で出す (Quattro バー用)。
+#   percentage … 音量 (%)。100% を超えたら 100 で止める (数字はツールチップに出す)
+#   class      … ミュート中なら "muted" (ゲージが灰色になり MUTE と出る)
+set -uo pipefail
+out=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null) || { printf '{}\n'; exit 0; }
+vol=$(awk '{ printf "%d", $2 * 100 + 0.5 }' <<<"$out")
+class=""
+[[ $out == *MUTED* ]] && class=muted
+sink=$(wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null |
+  sed -n 's/.*node\.description = "\(.*\)"/\1/p' | head -1)
+sink=${sink//\"/}
+tip="音量: ${vol}%"
+[[ -n $class ]] && tip+=" (ミュート中)"
+[[ -n $sink ]] && tip+="\\n出力: $sink"
+tip+="\\nクリック: ミュート切り替え / ホイール: 音量"
+printf '{"percentage":%d,"class":"%s","tooltip":"%s"}\n' "$((vol > 100 ? 100 : vol))" "$class" "$tip"
