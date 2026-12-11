@@ -194,7 +194,7 @@ function module.apply_to_config(_)
       hint_text = " [v] Select | [y] Copy | [/] Find | [n/p] Next/Prev | [q] Exit "
       hint_fg = palette.color3
     elseif key_table == "search_mode" then
-      hint_text = " [Enter] Case | [Esc] Close "
+      hint_text = " [^N/^P] Next/Prev | [^R] Case | [Esc] Close "
     end
 
     -- prio: 大きいほど最後まで残る
