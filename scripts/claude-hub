@@ -86,9 +86,17 @@ new_claude() {
   local q idx cmd=$CLAUDE_CMD
   # 会話の記録は作業ディレクトリごと。--continue でそこでの最後の会話の続きから
   [[ ${2:-} == --continue ]] && cmd="exec zsh -ic '~/.local/bin/claude --continue; exec zsh -i'"
-  q=$(printf '%q' "$dir")
+  # 手元のシェルが ~ を展開した /home/<手元のユーザー>/... は、母艦の home の同じ場所として扱う
+  if ! is_local && [[ $dir == "$HOME" || $dir == "$HOME"/* ]]; then
+    dir="~${dir#"$HOME"}"
+  fi
   # ~ は母艦の $HOME として扱う
-  [[ $dir == "~"* ]] && q="\"\$HOME\"${q:1}"
+  # shellcheck disable=SC2088  # 文字としての ~ を比べている
+  if [[ $dir == "~" || $dir == "~/"* ]]; then
+    q="\"\$HOME\"$(printf '%q' "${dir#\~}")"
+  else
+    q=$(printf '%q' "$dir")
+  fi
   idx=$(on_hub "$TMUX_CMD has-session -t claude 2>/dev/null || $TMUX_CMD new-session -d -s claude -c \"\$HOME\"
     cd $q || { echo \"母艦に $dir がありません\" >&2; exit 1; }
     $TMUX_CMD new-window -P -F '#{window_index}' -t claude -c \"\$PWD\" \"$cmd\"")
