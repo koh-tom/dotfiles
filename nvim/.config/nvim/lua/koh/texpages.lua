@@ -359,13 +359,20 @@ function M.status()
   return (("󰈙 " .. s):gsub("%%", "%%%%"))
 end
 
--- 色: 制限を超えたら赤、9割を超えたら黄
+-- 色: 制限を超えたら赤、9割を超えたら黄。テーマに合わせて診断の色 (DiagnosticError /
+-- DiagnosticWarn) から取る。取れないときだけ固定の色にする
+local function hl_fg(name, fallback)
+  local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = name, link = false })
+  if ok and hl and hl.fg then return string.format("#%06x", hl.fg) end
+  return fallback
+end
+
 function M.color()
   local pages = M.estimate()
   local limit = vim.b.koh_texpages and vim.b.koh_texpages.limit
   if not (pages and limit) then return nil end
-  if pages > limit then return { fg = "#f38ba8" } end
-  if pages > limit * 0.9 then return { fg = "#f9e2af" } end
+  if pages > limit then return { fg = hl_fg("DiagnosticError", "#f38ba8") } end
+  if pages > limit * 0.9 then return { fg = hl_fg("DiagnosticWarn", "#f9e2af") } end
   return nil
 end
 
