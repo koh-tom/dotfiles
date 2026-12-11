@@ -58,7 +58,9 @@ fi
 
 # show-keys は設定が読めなくても (Lua エラーでも) 既定の設定で終了コード 0 を返す。
 # なので終了コードではなく、この設定にしか無い LEADER キーが出てくるかで判定する
-if timeout 15s wezterm --config-file "$ROOT/wezterm/.config/wezterm/wezterm.lua" \
+# XDG_CONFIG_HOME も dotfiles 側に向け、stow する前の機械でも require が解決できるようにする
+if XDG_CONFIG_HOME="$ROOT/wezterm/.config" timeout 15s wezterm \
+  --config-file "$ROOT/wezterm/.config/wezterm/wezterm.lua" \
   show-keys --lua 2>/dev/null | grep -q "mods = 'LEADER'"; then
   pass "WezTerm config load"
 else
