@@ -6,6 +6,7 @@
 #   role  = 一覧に出す説明
 #   gpu   = nvidia-smi で GPU の使用率を見るか
 #   pueue = pueue のジョブを見るか (scripts/install-pueue で入れておく)
+#   xilinx = Vivado/Vitis の settings64.sh か、Vivado のフォルダ (bin/vivado がある所)。省略時は PATH の vivado
 
 [hosts.desktop]
 ssh = "user@desktop-hostname"
@@ -18,3 +19,4 @@ ssh = "lab-hostname"
 role = "研究室・Vivado"
 gpu = false
 pueue = true
+xilinx = "/tools/Xilinx/Vivado/2024.2/settings64.sh"
