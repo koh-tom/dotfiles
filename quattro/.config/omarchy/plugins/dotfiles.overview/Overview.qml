@@ -1,6 +1,6 @@
 // Workspace Overview — Mac の Mission Control 風のワークスペース一覧 (Omarchy shell の overlay プラグイン)
 //
-//   開く:   SUPER+ALT+SPACE (quattro/.config/hypr/personal/overview.lua)
+//   開く:   SUPER+CTRL+UP か 3 本指で上へスワイプ (quattro/.config/hypr/personal/overview.lua)
 //           hyprctl dispatch 'hl.dsp.global("omarchy:panel.dotfiles.overview")' でも可
 //   操作:   クリック = そのワークスペース / ウィンドウへ移動
 //           ウィンドウをドラッグして別のワークスペースに落とす = ウィンドウを移動
