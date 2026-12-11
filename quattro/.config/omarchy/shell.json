@@ -176,9 +176,6 @@
           "alwaysShow": true
         },
         {
-          "id": "omarchy.audio"
-        },
-        {
           "id": "volume",
           "type": "qml",
           "source": "~/.config/omarchy/bar/modules/LimitGauge.qml",
@@ -191,7 +188,8 @@
           "onClick": "omarchy audio output volume mute-toggle",
           "onScrollUp": "omarchy audio output volume +5",
           "onScrollDown": "omarchy audio output volume -5",
-          "width": 22
+          "width": 22,
+          "onRightClick": "omarchy audio output switch"
         },
         {
           "id": "cpu",
@@ -232,11 +230,8 @@
           "padding": 4,
           "margin": 1,
           "onClick": "$HOME/dotfiles/scripts/battery-limit toggle",
-          "width": 22
-        },
-        {
-          "id": "omarchy.power",
-          "showPercentage": false
+          "width": 22,
+          "onRightClick": "$HOME/dotfiles/scripts/bar-battery profile"
         }
       ],
       "tray": []
