@@ -11,4 +11,5 @@ cd "$root"
 # shellcheck source=lib/packages.sh
 source "$root/scripts/lib/packages.sh"
 dotfiles_select_packages tools
+dotfiles_prepare_dirs
 stow -R -v "${DOTFILES_PACKAGES[@]}"

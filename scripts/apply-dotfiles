@@ -68,6 +68,7 @@ if dotfiles_is_quattro; then
   run mkdir -p "$HOME/.config/environment.d" "$HOME/.config/omarchy/extensions"
 fi
 
+((dry_run)) || dotfiles_prepare_dirs
 if ((dry_run)); then
   stow -n -v -R "${DOTFILES_STOW_OPTS[@]}" "${DOTFILES_PACKAGES[@]}"
 else

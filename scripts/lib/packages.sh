@@ -57,3 +57,11 @@ dotfiles_select_packages() {
       ;;
   esac
 }
+
+# stow は、まだ無いフォルダを丸ごと dotfiles へのリンクにする (畳み込み)。
+# ~/.claude や ~/.ssh がリンクになると、Claude の会話の記録・認証情報や ssh の鍵が
+# dotfiles の作業コピーの中に書かれてしまうので、stow の前に本物のフォルダとして作っておく
+dotfiles_prepare_dirs() {
+  mkdir -p "$HOME/.config" "$HOME/.claude" "$HOME/.ssh"
+  chmod 700 "$HOME/.ssh"
+}
