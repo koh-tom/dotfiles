@@ -53,8 +53,14 @@ else
   fail "No luac binary found (install lua/lua5.4)"
 fi
 
-run_check "WezTerm config load" timeout 15s wezterm \
-  --config-file "$ROOT/wezterm/.config/wezterm/wezterm.lua" show-keys --lua
+# show-keys は設定が読めなくても (Lua エラーでも) 既定の設定で終了コード 0 を返す。
+# なので終了コードではなく、この設定にしか無い LEADER キーが出てくるかで判定する
+if timeout 15s wezterm --config-file "$ROOT/wezterm/.config/wezterm/wezterm.lua" \
+  show-keys --lua 2>/dev/null | grep -q "mods = 'LEADER'"; then
+  pass "WezTerm config load"
+else
+  fail "WezTerm config load (LEADER keys missing: the config failed and WezTerm fell back to defaults)"
+fi
 run_check "Fastfetch config" fastfetch \
   --config "$ROOT/fastfetch/.config/fastfetch/config.jsonc" --pipe
 
