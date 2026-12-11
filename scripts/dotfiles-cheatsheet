@@ -45,7 +45,9 @@ generate() {
         gsub(/^\t/, "", line)
         gsub(/  +/, " ", line)
         if (table == "key" && line !~ /LEADER/ && !(line in desc)) next
-        if ((line in desc) && action ~ /^(EmitEvent|InputSelector|Multiple)/) action = desc[line]
+        if ((line in desc) && action ~ /^(EmitEvent|InputSelector|Multiple|PromptInputLine|QuickSelectArgs)/) action = desc[line]
+        # 説明の無い長い構造体ダンプは表の幅を壊すので切り詰める
+        if (length(action) > 80) action = substr(action, 1, 77) "..."
         printf "\033[35mWEZTERM %s\033[0m\t%s\t%s\n", table, line, action
       }'
   fi
