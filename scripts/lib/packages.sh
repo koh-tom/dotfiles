@@ -67,4 +67,10 @@ dotfiles_prepare_dirs() {
   # git config --global (gh auth login など) は ~/.gitconfig が無いと dotfiles の ~/.config/git/config に
   # 書き込むので、機械ごとの設定の置き場として空の ~/.gitconfig を先に作っておく
   [[ -e $HOME/.gitconfig ]] || : >"$HOME/.gitconfig"
+  # nvim の層 (lua/plugins/koh*.lua) は LazyVim の上に重ねるもの。Omarchy 以外では本体が無く、stow が
+  # ~/.config/nvim ごと dotfiles へのリンクにしてしまうので、無ければ LazyVim の雛形を先に置く
+  if [[ ! -e $HOME/.config/nvim ]] && command -v git >/dev/null; then
+    git clone -q --depth 1 https://github.com/LazyVim/starter "$HOME/.config/nvim" &&
+      rm -rf "$HOME/.config/nvim/.git"
+  fi
 }
