@@ -221,7 +221,8 @@ setup() {
     ssh "$host" 'mkdir -p "$HOME/.claude/skills"'
     local name
     for name in claude-hub fleet; do
-      if ssh "$host" "test -L \"\$HOME/.claude/skills/$name\""; then
+      # スキルのフォルダか ~/.claude/skills 自体がリンクなら、実体は母艦の dotfiles にある
+      if ssh "$host" "[ \"\$(readlink -f \"\$HOME/.claude/skills/$name\")\" != \"\$HOME/.claude/skills/$name\" ]"; then
         echo "スキル $name: 母艦の dotfiles (stow) のものを使う"
       else
         rsync -a --delete "$HERE/../claude-skills/.claude/skills/$name/" "$host:.claude/skills/$name/"
