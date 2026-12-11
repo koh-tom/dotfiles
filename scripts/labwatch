@@ -12,6 +12,10 @@
 #
 # 例: labwatch add <host> vivado "impl run"
 #
+# pueue のジョブは登録しなくても見る: 機材の一覧 (~/.config/dotfiles/fleet.toml) で pueue = true の機械の
+# `pueue status --json` を poll ごとに読み、終わったジョブを成功/失敗つきで通知・バーに出す
+# (scripts/fleet run で投げたものも、その機械で直接 pueue add したものも)。
+#
 # ホスト名・パターンなどは state ファイル (~/.local/state/dotfiles/labwatch/jobs.json) にだけ置く。
 # dotfiles は公開リポジトリなので、ここに研究室のホスト名などを書かないこと。
 #
@@ -27,6 +31,9 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "lib"))
+import fleet_config  # noqa: E402
 
 STATE_DIR = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.expanduser("~/.local/state"), "dotfiles", "labwatch")
 JOBS_FILE = os.path.join(STATE_DIR, "jobs.json")
@@ -120,6 +127,21 @@ def describe(job, now):
     return text
 
 
+def pueue_describe(task, now):
+    state = {"running": "実行中", "queued": "待ち", "paused": "一時停止"}.get(task["state"])
+    s, e = iso_ts(task.get("start")), iso_ts(task.get("end"))
+    if task["state"] == "running" and s:
+        return f"実行中 {human(now - s)}"
+    if state:
+        return state
+    text = "成功" if task.get("ok") else f"失敗 ({task.get('why', '')})"
+    if s and e:
+        text += f" {human(e - s)}かかった"
+    if e:
+        text += f" {human(now - e)}前"
+    return text
+
+
 # ---- ssh で状態を見る -----------------------------------------------------
 
 def remote_script(jobs):
@@ -163,6 +185,99 @@ def check_host(host, jobs):
     return result, None
 
 
+# ---- pueue (fleet.toml の pueue = true の機械) ------------------------------
+
+def pueue_task(task):
+    """pueue のタスク JSON を、一覧・通知に使う最小の形にする"""
+    st = task.get("status")
+    key = st if isinstance(st, str) else next(iter(st), "?")
+    info = st.get(key) if isinstance(st, dict) and isinstance(st.get(key), dict) else {}
+    out = {
+        "key": f"{task.get('id')}:{task.get('created_at', '')}",  # pueue clean で id が使い回されても区別する
+        "id": task.get("id"),
+        "label": task.get("label") or task.get("original_command") or task.get("command", ""),
+        "group": task.get("group", ""),
+        "state": {"Running": "running", "Done": "done", "Paused": "paused"}.get(key, "queued"),
+    }
+    if info.get("start"):
+        out["start"] = info["start"]
+    if info.get("end"):
+        out["end"] = info["end"]
+    if key == "Done":
+        result = info.get("result")
+        if result == "Success":
+            out["ok"] = True
+        else:
+            out["ok"] = False
+            if isinstance(result, dict) and "Failed" in result:
+                out["why"] = f"終了コード {result['Failed']}"
+            else:
+                out["why"] = str(result if isinstance(result, str) else next(iter(result or {}), "失敗"))
+    return out
+
+
+def iso_ts(text):
+    try:
+        from datetime import datetime
+        return int(datetime.fromisoformat(text).timestamp())
+    except (TypeError, ValueError):
+        return None
+
+
+def check_pueue(target):
+    """target の pueue を読んで ([task], エラー文字列 or None) を返す"""
+    try:
+        proc = subprocess.run(
+            ["ssh", *SSH_OPTS, "--", target, f"{fleet_config.PUEUE} status --json"],
+            capture_output=True, text=True, timeout=HOST_TIMEOUT, stdin=subprocess.DEVNULL,
+        )
+    except subprocess.TimeoutExpired:
+        return [], f"{HOST_TIMEOUT}秒で応答なし"
+    except OSError as e:
+        return [], str(e)
+    try:
+        status = json.loads(proc.stdout)
+    except ValueError:
+        err = (proc.stderr.strip().splitlines() or [f"ssh 終了コード {proc.returncode}"])[-1]
+        return [], err[:120]
+    return [pueue_task(t) for t in (status.get("tasks") or {}).values()], None
+
+
+def notify_pueue(host, task, now):
+    took = ""
+    s, e = iso_ts(task.get("start")), iso_ts(task.get("end"))
+    if s and e:
+        took = f" ・ {human(e - s)}"
+    if task.get("ok"):
+        title, urgency = f"✓ {task['label']} が終わりました", "normal"
+    else:
+        title, urgency = f"✗ {task['label']} が失敗しました", "critical"
+    body = f"{host} ・ pueue {task['id']}{took}"
+    if not task.get("ok"):
+        body += f" ・ {task.get('why', '')}\nfleet log {host} {task['id']} でログを見る"
+    try:
+        subprocess.run(
+            ["notify-send", "--app-name=Lab", f"--urgency={urgency}", title, body],
+            timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def visible_pueue(data, now):
+    """バー・一覧に出す pueue のタスク: 実行中・待ち・一時停止と、片付けていない最近の終了分"""
+    out = []
+    acked = set(data.get("pueue_acked", []))
+    for host, h in (data.get("pueue") or {}).items():
+        for t in h.get("tasks", []):
+            if t["state"] == "done":
+                end = iso_ts(t.get("end")) or now
+                if t["key"] in acked or now - end > DONE_TTL:
+                    continue
+            out.append((host, t))
+    return out
+
+
 def notify(job, now):
     body = job["host"]
     if job.get("started"):
@@ -187,12 +302,17 @@ def poll(only_host=None):
             continue
         by_host.setdefault(job["host"], []).append(job)
 
+    fleet = {} if only_host else {n: h for n, h in fleet_config.load().items() if h["pueue"]}
+
     # ホストごとに並列で ssh (ssh は数十秒で必ず切り上げる)。lock は持たない
     results = {}
-    if by_host:
-        with ThreadPoolExecutor(max_workers=min(8, len(by_host))) as pool:
+    pueue_results = {}
+    if by_host or fleet:
+        with ThreadPoolExecutor(max_workers=min(8, len(by_host) + len(fleet))) as pool:
             futures = {h: pool.submit(check_host, h, js) for h, js in by_host.items()}
+            pfutures = {n: pool.submit(check_pueue, h["ssh"]) for n, h in fleet.items()}
             results = {h: f.result() for h, f in futures.items()}
+            pueue_results = {n: f.result() for n, f in pfutures.items()}
 
     now = int(time.time())
     finished = []
@@ -225,11 +345,40 @@ def poll(only_host=None):
         # 古い done を捨てる
         data["jobs"] = [j for j in data["jobs"]
                         if not (j.get("state") == "done" and now - j.get("finished", now) > DONE_TTL)]
+
+        # pueue: 前回の poll で終わっていなかったタスクが終わっていたら通知する
+        # (初めて見た機械・タスクは、前回の poll より後に終わったものだけ通知する)
+        pueue_state = data.setdefault("pueue", {})
+        finished_pueue = []
+        last_poll = data.get("last_poll", 0)
+        for host, (tasks, err) in pueue_results.items():
+            prev = pueue_state.get(host, {})
+            if err is not None:
+                prev["error"] = err
+                pueue_state[host] = prev
+                continue
+            before = {t["key"]: t["state"] for t in prev.get("tasks", [])}
+            for t in tasks:
+                if t["state"] != "done":
+                    continue
+                was = before.get(t["key"])
+                if was is not None and was != "done":
+                    finished_pueue.append((host, t))
+                elif was is None and (iso_ts(t.get("end")) or 0) > last_poll > 0:
+                    finished_pueue.append((host, t))
+            pueue_state[host] = {"tasks": tasks, "checked": now}
+        for host in list(pueue_state):
+            if host not in fleet and not only_host:
+                del pueue_state[host]  # 一覧から外した機械
+        keys = {t["key"] for h in pueue_state.values() for t in h.get("tasks", [])}
+        data["pueue_acked"] = [k for k in data.get("pueue_acked", []) if k in keys]
         data["last_poll"] = now
         save(data)
 
     for job in finished:
         notify(job, now)
+    for host, t in finished_pueue:
+        notify_pueue(host, t, now)
     return data
 
 
@@ -265,9 +414,12 @@ def cmd_add(args):
 def cmd_list(_args):
     data = load()
     now = int(time.time())
-    if not data["jobs"]:
+    tasks = visible_pueue(data, now)
+    if not data["jobs"] and not tasks:
         print("見張っているジョブはありません")
         return
+    for host, t in tasks:
+        print(f"[{host} pueue {t['id']}] {t['label']}  ({t['group']})  {pueue_describe(t, now)}")
     for job in data["jobs"]:
         print(f"[{job['id']}] {job['label']}  @{job['host']}  {describe(job, now)}")
         print(f"     pattern: {job['pattern']}")
@@ -295,6 +447,10 @@ def cmd_ack(_args):
     with Locked():
         data = load()
         data["jobs"] = [j for j in data["jobs"] if j.get("state") != "done"]
+        now = int(time.time())
+        acked = set(data.get("pueue_acked", []))
+        acked |= {t["key"] for _, t in visible_pueue(data, now) if t["state"] == "done"}
+        data["pueue_acked"] = sorted(acked)
         save(data)
 
 
@@ -317,23 +473,32 @@ def cmd_bar(_args):
     now = int(time.time())
     jobs = [j for j in data["jobs"]
             if not (j.get("state") == "done" and now - j.get("finished", now) > DONE_TTL)]
-    if not jobs:
+    tasks = visible_pueue(data, now)
+    if not jobs and not tasks:
         out = {"text": "", "class": "idle", "tooltip": "labwatch: 見張っているジョブなし"}
         print(json.dumps(out, ensure_ascii=False))
         return
     running = sum(1 for j in jobs if j.get("state") == "running")
+    running += sum(1 for _, t in tasks if t["state"] == "running")
     done = sum(1 for j in jobs if j.get("state") == "done")
+    done += sum(1 for _, t in tasks if t["state"] == "done" and t.get("ok"))
+    failed = sum(1 for _, t in tasks if t["state"] == "done" and not t.get("ok"))
     unreachable = sum(1 for j in jobs if j.get("unreachable") and j.get("state") != "done")
+    unreachable += sum(1 for h in (data.get("pueue") or {}).values() if h.get("error"))
     stale = now - data.get("last_poll", 0) > STALE_AFTER
 
     parts = []
-    if running or not done:
+    if running or not (done or failed):
         parts.append(str(running))
     if done:
         parts.append(f"✓{done}")
+    if failed:
+        parts.append(f"✗{failed}")
     if unreachable or stale:
         parts.append("!")
-    if done:
+    if failed:
+        cls = "failed"
+    elif done:
         cls = "done"
     elif unreachable or stale:
         cls = "unreachable"
@@ -343,6 +508,8 @@ def cmd_bar(_args):
         cls = "idle"
 
     tip = ["labwatch"]
+    for host, t in tasks:
+        tip.append(f"{t['label']} @{host} (pueue {t['id']}): {pueue_describe(t, now)}")
     for j in jobs:
         tip.append(f"{j['label']} @{j['host']}: {describe(j, now)}")
     if stale:
