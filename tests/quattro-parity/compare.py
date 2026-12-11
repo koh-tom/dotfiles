@@ -614,7 +614,8 @@ def check_bar_outputs(rep: Report, base: Path, quattro: Path) -> None:
                 prev_data = json.loads(prev.get("stdout") or "{}")
             except json.JSONDecodeError:
                 prev_data = {"text": prev.get("stdout")}
-            same_shape = set(data) == set(prev_data) or not prev
+            # Waybar 時に無かったモジュールは比べる相手が無いので、JSON として読めるかだけ見る
+            same_shape = set(data) == set(prev_data) if prev else valid_json
             rep.add("PASS" if same_shape else "FAIL", area, f"{e['id']}: {data.get('text')!r}",
                     f"キー {sorted(data)} (取得時 {sorted(prev_data)})")
 
