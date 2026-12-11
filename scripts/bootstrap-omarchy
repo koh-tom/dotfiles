@@ -20,6 +20,7 @@ backup_file "$HOME/.config/git/config"
 backup_file "$HOME/.config/starship.toml"
 backup_file "$HOME/.config/fastfetch/config.jsonc"
 backup_file "$HOME/.config/xdg-terminals.list"
+backup_file "$HOME/.config/chrome-flags.conf"
 # bootstrap-ubuntu と同じく、先に ssh を使った機械の ~/.ssh/config や
 # 手で置いた nvim の koh.lua があると stow が衝突して止まるので退避する
 backup_file "$HOME/.ssh/config"
