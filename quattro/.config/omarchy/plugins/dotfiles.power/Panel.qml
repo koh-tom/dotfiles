@@ -1,3 +1,6 @@
+// Omarchy 標準の電源パネル (omarchy.power, Panel.qml) の複製。
+// (dotfiles: quattro/.config/omarchy/plugins/dotfiles.power/Panel.qml)
+// 変えたのはバーに出る部分だけ (下の「バーの表示」)。パネルの中身は標準のまま。
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -24,7 +27,7 @@ Panel {
   // With the percentage shown the button paints a text block wider than an
   // icon, so the open-panel mark takes the painted width instead of the
   // icon-sized fraction of the slot the fallback assumes.
-  readonly property real openPanelIndicatorWidth: showPercentage && !button.vertical ? button.glyphPaintedWidth : 0
+  readonly property real openPanelIndicatorWidth: button.width
   readonly property bool batteryPresent: {
     var device = UPower.displayDevice
     return !!(device && device.isPresent)
@@ -283,20 +286,145 @@ Panel {
     }
   }
 
-  BarIconButton {
+  // ---------- バーの表示: 数字付きのリミットゲージ (dotfiles) ----------
+  // bar/modules/LimitGauge.qml と同じ見た目。値は UPower から直接読むので
+  // 定期的なコマンド実行はしない。描き直しは値が変わったときだけ (アニメなし)。
+  //   左クリック: 電源パネル / 右クリック: 充電の上限 (80% / 100%) の切り替え
+  //   settings: label (既定 "BAT"), limit (既定 20。これ以下で黄色), width (既定 22),
+  //             padding (既定 4), margin (既定 1), fontSize (既定 11)
+  readonly property real gaugePercent: Math.round(root.batteryFraction * 100)
+  readonly property bool gaugeLow: root.discharging && gaugePercent <= Number(setting("limit", 20))
+  readonly property bool gaugeCharging: root.charging
+  readonly property color gaugeForeground: root.bar ? root.bar.foreground : Commons.Color.foreground
+  readonly property color gaugeValueColor: gaugeLow ? "#ffd84a" : gaugeForeground
+  readonly property string batteryLimitCommand: "$HOME/dotfiles/scripts/battery-limit"
+  property int chargeEnd: 100
+
+  function readChargeEnd() {
+    var v = parseInt(String(chargeEndFile.text()).trim())
+    chargeEnd = isFinite(v) ? v : 100
+  }
+
+  FileView {
+    id: chargeEndFile
+    path: "/sys/class/power_supply/BAT0/charge_control_end_threshold"
+    onLoaded: root.readChargeEnd()
+  }
+
+  // sysfs は変更を知らせないので、残量が変わったときと切り替えた直後に読み直す
+  onGaugePercentChanged: chargeEndFile.reload()
+
+  Timer {
+    id: chargeEndRefresh
+    interval: 1500
+    onTriggered: chargeEndFile.reload()
+  }
+
+  Item {
     id: button
     anchors.fill: parent
-    bar: root.bar
-    text: root.batteryIcon()
-    labelText: root.showPercentage && !vertical ? Commons.I18n.formatNumber(Math.round(root.batteryFraction * 100)) + "%" : ""
-    slotSize: Style.bar.iconSlot * (root.showPercentage && !vertical ? 2 : 1)
-    tooltipText: ""
-    onPressed: function(b) {
-      if (!root.batteryPresent) return
-      if (b === Qt.RightButton) root.togglePercentage()
-      else root.toggle()
+    readonly property real padding: Number(root.setting("padding", 4))
+    readonly property real rightMargin: Number(root.setting("margin", 1))
+    implicitWidth: gaugeRow.implicitWidth + padding * 2 + rightMargin
+    implicitHeight: root.bar ? root.bar.barSize : 26
+
+    Rectangle {
+      id: gaugeBackground
+      anchors.left: parent.left
+      anchors.verticalCenter: parent.verticalCenter
+      width: parent.width - button.rightMargin
+      height: parent.height - 6
+      radius: height / 2
+      color: Qt.rgba(root.gaugeForeground.r, root.gaugeForeground.g, root.gaugeForeground.b, 0.12)
+    }
+
+    Row {
+      id: gaugeRow
+      anchors.centerIn: gaugeBackground
+      spacing: 4
+
+      Text {
+        anchors.verticalCenter: parent.verticalCenter
+        text: String(root.setting("label", "BAT"))
+        visible: text !== ""
+        textFormat: Text.PlainText
+        font.family: root.bar ? root.bar.fontFamily : "JetBrainsMono Nerd Font"
+        font.pixelSize: 9
+        font.bold: true
+        font.letterSpacing: 0.5
+        color: root.gaugeValueColor
+        opacity: root.gaugeLow ? 1 : 0.8
+      }
+
+      Rectangle {
+        id: gaugeFrame
+        anchors.verticalCenter: parent.verticalCenter
+        width: Number(root.setting("width", 22))
+        height: 7
+        radius: 2
+        color: "#0b1638"
+        border.width: 1
+        border.color: Qt.rgba(1, 1, 1, 0.55)
+
+        Rectangle {
+          x: 1.5
+          y: 1.5
+          height: parent.height - 3
+          radius: 1
+          width: Math.max(0, (parent.width - 3) * root.gaugePercent / 100)
+          gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: root.gaugeLow ? "#ff9d2e" : root.gaugeCharging ? "#1f9e5a" : "#2556d8" }
+            GradientStop { position: 1.0; color: root.gaugeLow ? "#fff27a" : root.gaugeCharging ? "#8ff0a4" : "#7fd8ff" }
+          }
+        }
+
+        // 充電の上限 (80% で止めているとき) の目盛り
+        Rectangle {
+          visible: root.chargeEnd > 0 && root.chargeEnd < 100
+          x: 1.5 + (parent.width - 3) * root.chargeEnd / 100 - width / 2
+          y: -1.5
+          width: 1.5
+          height: parent.height + 3
+          radius: 0.75
+          color: Qt.rgba(1, 1, 1, 0.9)
+        }
+      }
+
+      Text {
+        anchors.verticalCenter: parent.verticalCenter
+        width: gaugeValueMetrics.width
+        horizontalAlignment: Text.AlignRight
+        text: root.gaugePercent + "%"
+        textFormat: Text.PlainText
+        font.family: root.bar ? root.bar.fontFamily : "JetBrainsMono Nerd Font"
+        font.pixelSize: Number(root.setting("fontSize", 11))
+        font.features: { "tnum": 1 }
+        color: root.gaugeValueColor
+
+        TextMetrics {
+          id: gaugeValueMetrics
+          font: parent.font
+          text: "100%"
+        }
+      }
+    }
+
+    MouseArea {
+      anchors.fill: gaugeBackground
+      acceptedButtons: Qt.LeftButton | Qt.RightButton
+      onClicked: function(mouse) {
+        if (!root.batteryPresent) return
+        if (mouse.button === Qt.RightButton) {
+          if (root.bar) root.bar.run(root.batteryLimitCommand + " toggle")
+          chargeEndRefresh.restart()
+        } else {
+          root.toggle()
+        }
+      }
     }
   }
+
 
   KeyboardPanel {
     id: panel
