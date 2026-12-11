@@ -46,3 +46,6 @@ __pycache__/
 # claude-skills はスキルだけを持つ。~/.claude が畳み込みでリンクになったときに会話の記録や認証情報を誤ってコミットしないよう、それ以外は無視する
 claude-skills/.claude/*
 !claude-skills/.claude/skills/
+
+# Claude Code のプロジェクトごとの手元の許可設定
+.claude/settings.local.json
