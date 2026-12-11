@@ -70,5 +70,5 @@
   "キーバインド (個人キーの実効動作):CTRL+SHIFT+SUPER+k": "2026-12-03 追加: SUPER+CTRL+SHIFT+K で打ったキーを左下に出す (scripts/showkeys, showmethekey)",
   "ウィンドウルール:match={'class': 'one.alynx.showmethekey', 'title': 'Floating Window.*'}": "2026-12-03 追加: 打ったキーの表示を左下に浮かせて固定する",
   "キーバインド (個人設定):SHIFT+SUPER+slash  Passwords": "2026-12-03 削除: 1Password をアンインストールしたので SUPER+SHIFT+/ (Passwords) を外した",
-  "バー (Waybar → Quattro):modules-right のモジュール": "2026-12-11 変更: 音量 (omarchy.audio) と電池 (omarchy.power) のアイコンをやめ、数字付きのゲージ (volume / battery、LimitGauge) にまとめた。ミュートと音量・充電の上限はゲージのクリックとホイール、出力と電源プロファイルの切り替えは右クリックで行う"
+  "バー (Waybar → Quattro):modules-right のモジュール": "2026-12-11 変更: 音量 (omarchy.audio) のアイコンをやめて数字付きのゲージ (volume、LimitGauge) にした。ミュートと音量はゲージのクリックとホイール、出力の切り替えは右クリック。電池 (omarchy.power) は複製の dotfiles.power に置き換え、バーの表示を数字付きのゲージにした (クリックで標準と同じ電源パネル、右クリックで充電の上限の切り替え)"
 }
