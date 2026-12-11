@@ -109,7 +109,7 @@ cd ~/dotfiles
 
 WezTermは現在テーマの `colors.toml` (Quattro: `~/.local/state/omarchy/current/theme/`、3.x: `~/.config/omarchy/current/theme/`) と `omarchy font current` を直接参照します。Starshipは `omarchy/.config/omarchy/themed/starship.toml.tpl` からテーマ変更時に生成されます。
 
-さらに `scripts/generate-cli-theme` がテーマ変更のたびに fzf / zsh-autosuggestions の配色を再生成し、bat / delta は `ansi` テーマで端末パレットに自動追従します。テーマを替えるとプロンプト・ターミナル・CLIツールが一斉に染まります。
+さらに `scripts/generate-cli-theme` がテーマ変更のたびに fzf / zsh-autosuggestions / lazygit / yazi / presenterm の配色を再生成し、bat / delta は `ansi` テーマで端末パレットに自動追従します。テーマを替えるとプロンプト・ターミナル・CLIツールが一斉に染まります。
 
 ```bash
 omarchy theme set Rainynight
