@@ -1,0 +1,83 @@
+#!/bin/bash
+# Ubuntu の計算機 (GPU あり/なし) を、手元から ssh で使う計算ノードにする。root で流す。
+#   sudo ./scripts/setup-compute-node [--root-key-from <手元の Tailscale アドレス> <鍵のコメント>]
+#
+# やること (何度流しても同じ結果になる):
+#   - ssh を鍵だけのログインにする (パスワード・キーボード対話を切る。root は鍵だけ)
+#   - スリープ・休止を止める (寝るとつながらなくなるため)
+#   - NVIDIA の GPU があれば: 推奨ドライバ、NVIDIA Container Toolkit (NVIDIA の署名付きリポジトリ)、CDI
+#   - Podman (root 権限なしのコンテナ。docker グループは実質 root なので使わない)
+#   - 使っていないのに root 相当になる lxd グループからログインユーザーを外す
+#   - --root-key-from: そのユーザーの authorized_keys にある <鍵のコメント> の鍵で、
+#     <アドレス> から来たときだけ root に入れるようにする (手元から sudo のパスワードなしで管理するため)
+#
+# アドレスや鍵は引数で渡す (公開リポジトリに書かない)。
+set -euo pipefail
+
+[[ $(id -u) == 0 ]] || { echo "root で流してください (sudo $0)" >&2; exit 1; }
+command -v apt-get >/dev/null || { echo "Ubuntu/Debian 用です" >&2; exit 1; }
+user=${SUDO_USER:-}
+export DEBIAN_FRONTEND=noninteractive
+
+root_from="" root_comment=""
+if [[ ${1:-} == --root-key-from ]]; then
+  root_from=${2:?アドレスが要ります} root_comment=${3:?鍵のコメントが要ります}
+fi
+
+step() { printf '\n== %s\n' "$*"; }
+
+step "ssh: 鍵だけのログインにする"
+cat >/etc/ssh/sshd_config.d/10-keys-only.conf <<'EOF'
+# 鍵でしかログインできないようにする (dotfiles scripts/setup-compute-node)
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin prohibit-password
+EOF
+sshd -t
+systemctl reload ssh
+sshd -T | grep -E '^(passwordauthentication|permitrootlogin) '
+
+if [[ -n $root_from ]]; then
+  step "root: $root_from からの鍵 ($root_comment) だけ入れる"
+  [[ -n $user ]] || { echo "sudo で流してください (鍵を探すユーザーが分からない)" >&2; exit 1; }
+  key=$(grep -E " ${root_comment}\$" "/home/$user/.ssh/authorized_keys" || true)
+  [[ -n $key ]] || { echo "/home/$user/.ssh/authorized_keys に $root_comment の鍵がない" >&2; exit 1; }
+  install -d -m 700 /root/.ssh
+  printf 'from="%s" %s\n' "$root_from" "$key" >/root/.ssh/authorized_keys
+  chmod 600 /root/.ssh/authorized_keys
+fi
+
+step "スリープ・休止を止める"
+systemctl mask sleep.target suspend.target hibernate.target hybrid-sleep.target >/dev/null
+systemctl is-enabled suspend.target || true
+
+apt-get update -qq
+if lspci 2>/dev/null | grep -qi 'nvidia'; then
+  step "NVIDIA: ドライバと Container Toolkit"
+  command -v nvidia-smi >/dev/null || ubuntu-drivers install
+  keyring=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
+  if [[ ! -f $keyring ]]; then
+    curl -fsSL https://nvidia.github.io/libnvidia-container/gpgkey | gpg --yes --dearmor -o "$keyring"
+  fi
+  # NVIDIA の libnvidia-container の署名鍵 (違えば止める)
+  gpg --show-keys --with-colons "$keyring" | grep -q '^fpr:::::::::C95B321B61E88C1809C4F759DDCAE044F796ECB0:' ||
+    { echo "NVIDIA の署名鍵の指紋が想定と違う" >&2; exit 1; }
+  curl -fsSL https://nvidia.github.io/libnvidia-container/stable/deb/nvidia-container-toolkit.list |
+    sed "s#deb https://#deb [signed-by=$keyring] https://#g" >/etc/apt/sources.list.d/nvidia-container-toolkit.list
+  apt-get update -qq
+  apt-get install -y -qq nvidia-container-toolkit >/dev/null
+  nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml 2>&1 | tail -1
+fi
+
+step "Podman (root 権限なしのコンテナ)"
+apt-get install -y -qq podman podman-docker crun passt uidmap >/dev/null
+podman --version
+
+if [[ -n $user ]] && id -nG "$user" | tr ' ' '\n' | grep -qx lxd; then
+  step "$user を lxd グループから外す"
+  gpasswd -d "$user" lxd
+fi
+
+step "完了"
+echo "GPU コンテナの例: podman run --rm --device nvidia.com/gpu=all docker.io/library/ubuntu:24.04 nvidia-smi"
+echo "pueue は $user で: ./scripts/install-pueue"
