@@ -347,8 +347,11 @@ After=network-online.target
 [Service]
 Type=forking
 ExecStart=%h/.local/bin/tmux -L hub -f %h/.config/dotfiles/claude-hub-tmux.conf new-session -d -s claude -n rc -c %h/hub "exec zsh -ic '%h/.local/bin/claude remote-control --name hub; exec zsh -i'"
-ExecStop=%h/.local/bin/tmux -L hub kill-server
-Restart=no
+# 先に止まっていても失敗扱いにしない (- 付き)
+ExecStop=-%h/.local/bin/tmux -L hub kill-server
+# 窓が全部閉じるなどで tmux が終わっても、母艦の待ち受けを立て直す
+Restart=always
+RestartSec=5
 
 [Install]
 WantedBy=default.target
