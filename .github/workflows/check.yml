@@ -17,7 +17,8 @@ jobs:
       - name: Zsh syntax
         run: |
           zsh -n zsh/.zshenv zsh/.config/zsh/.zshrc \
-            zsh/.config/zsh/rc/*.zsh zsh/.config/zsh/rc/pluginconfig/*.zsh
+            zsh/.config/zsh/rc/*.zsh zsh/.config/zsh/rc/pluginconfig/*.zsh \
+            zsh/.config/zsh/rc/functions/nixwhere
 
       - name: Lua syntax
         run: find wezterm themes quattro profiles tests nvim -name '*.lua' -print0 | xargs -0 -n1 luac5.4 -p
