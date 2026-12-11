@@ -37,6 +37,11 @@ generate() {
         desc["LEADER ["] = "前のワークスペースへ (scratch は飛ばす)"
         desc["LEADER ]"] = "次のワークスペースへ (scratch は飛ばす)"
         desc["LEADER Space (Physical)"] = "scratch ワークスペースの出し入れ"
+        # LEADER s (setting_mode) の中のキー。表の名前を前に付けて引く
+        for (i = 1; i <= 9; i++) {
+          desc["setting_mode " i] = "ペインの高さを " i "0% にする"
+          desc["setting_mode CTRL " i] = "ペインの幅を " i "0% にする"
+        }
       }
       /^Key Table: / { table = $0; sub(/^Key Table: /, "", table); next }
       /^Default key table/ { table = "key"; next }
@@ -44,8 +49,10 @@ generate() {
         line = $1; action = $2
         gsub(/^\t/, "", line)
         gsub(/  +/, " ", line)
+        gsub(/^ +/, "", line)
         if (table == "key" && line !~ /LEADER/ && !(line in desc)) next
-        if ((line in desc) && action ~ /^(EmitEvent|InputSelector|Multiple|PromptInputLine|QuickSelectArgs)/) action = desc[line]
+        key = (table == "key") ? line : table " " line
+        if ((key in desc) && action ~ /^(EmitEvent|InputSelector|Multiple|PromptInputLine|QuickSelectArgs|ActivateKeyTable)/) action = desc[key]
         # 説明の無い長い構造体ダンプは表の幅を壊すので切り詰める
         if (length(action) > 80) action = substr(action, 1, 77) "..."
         printf "\033[35mWEZTERM %s\033[0m\t%s\t%s\n", table, line, action
