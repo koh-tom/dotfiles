@@ -19,8 +19,9 @@ config.font_size = 12.0
 local memo = require("modules.memo")
 local fonts_stamp = memo.read(wezterm.home_dir .. "/.config/fontconfig/fonts.conf")
 local font_name = memo.get("font", function()
-	local ok, out = wezterm.run_child_process({ "omarchy", "font", "current" })
-	if ok and out and out:match("%S") then
+	-- omarchy が無い機械 (Ubuntu など) では run_child_process がエラーで止まるので pcall で包む
+	local called, ok, out = pcall(wezterm.run_child_process, { "omarchy", "font", "current" })
+	if called and ok and out and out:match("%S") then
 		return (out:gsub("%s+$", ""))
 	end
 	return "JetBrainsMono Nerd Font"
