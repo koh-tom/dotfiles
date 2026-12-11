@@ -13,13 +13,14 @@ read_manifest() {
 }
 
 install_arch() {
-  mapfile -t pacman_pkgs < <(read_manifest "$ROOT/packages/pacman.txt")
+  # 入っていないものだけを入れる (全部入っていれば sudo を呼ばないので、パスワードを聞かれない)
+  mapfile -t pacman_pkgs < <(read_manifest "$ROOT/packages/pacman.txt" | xargs -r pacman -T)
   if ((${#pacman_pkgs[@]} > 0)); then
     printf 'Installing pacman packages: %s\n' "${pacman_pkgs[*]}"
     sudo pacman -S --needed --noconfirm "${pacman_pkgs[@]}"
   fi
 
-  mapfile -t aur_pkgs < <(read_manifest "$ROOT/packages/aur.txt")
+  mapfile -t aur_pkgs < <(read_manifest "$ROOT/packages/aur.txt" | xargs -r pacman -T)
   if ((${#aur_pkgs[@]} > 0)); then
     if command -v yay >/dev/null 2>&1; then
       printf 'Installing AUR packages: %s\n' "${aur_pkgs[*]}"
