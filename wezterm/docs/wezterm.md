@@ -153,7 +153,7 @@ LEADER + SHIFT + h   →  CTRL+q を押して離し、その後 Shift+h (= H) �
 
 ```bash
 # 1. WezTerm のインストール
-#   Arch / Omarchy: yay -S wezterm-nightly-bin (安定版 20240203 は Hyprland で問題があるため)
+#   Arch / Omarchy: sudo pacman -S wezterm (公式 extra。今は Wayland の問題が解消した新しいビルドなので nightly は要らない)
 #   Ubuntu:
 curl -fsSL https://apt.fury.io/wez/gpg.key | sudo gpg --yes --dearmor -o /usr/share/keyrings/wezterm-fury.gpg
 echo 'deb [signed-by=/usr/share/keyrings/wezterm-fury.gpg] https://apt.fury.io/wez/ * *' | sudo tee /etc/apt/sources.list.d/wezterm.list
