@@ -1,12 +1,16 @@
 ---
 name: claude-hub
-description: このユーザーの Claude Code の「母艦」(常時起動の研究室マシンの tmux で Claude を動かし続け、ラップトップ・自宅 PC・スマホから同じセッションにつなぐ仕組み) と、Claude のセッション・記憶がどこにありどう引き継ぐかの説明。母艦・hub・claude-hub・SUPER+ALT+H・tmux -L hub・Remote Control・スマホから操作・別の端末で続き・セッションの移行や --resume・母艦のディスクの話が出たとき、または今どのマシンで動いているか分からないときに使う。
+description: このユーザーの Claude Code の「母艦」(常時起動の desktop の tmux で Claude を動かし続け、ラップトップ・自宅 PC・スマホから同じセッションにつなぐ仕組み) と、Claude のセッション・記憶がどこにありどう引き継ぐかの説明。母艦・hub・claude-hub・SUPER+ALT+H・tmux -L hub・Remote Control・スマホから操作・別の端末で続き・セッションの移行や --resume・母艦のディスクの話が出たとき、または今どのマシンで動いているか分からないときに使う。
 ---
 
 # Claude の母艦 (claude-hub)
 
 会話のコンテキストを端末ごとに散らさず、常時起動のマシン1台 (以下「母艦」) に集めるための仕組み。
 ラップトップ・自宅の PC (Windows / Ubuntu)・スマホのどれから触っても、母艦で動いている同じ Claude の続きになる。
+
+2026-12 から母艦は **desktop** (計算・GPU 用の自宅の機械。ssh の別名 `desktop`)。以前は研究室マシン (`lab`) だったが、
+そちらの claude-hub.service は止めてある (消していないので `systemctl --user enable --now claude-hub` で戻せる)。
+機械ごとの役割はスキル `fleet` を見る。新しいプロジェクトを母艦に載せるのは `hub adopt` (下の表)。
 
 ```
 母艦 (常時起動の Linux マシン)
@@ -44,6 +48,7 @@ cat ~/.config/dotfiles/claude-hub 2>/dev/null                # あればラッ�
 | `hub ls` / `hub repos` | 動いている窓 / 母艦の git リポジトリ (home から3階層、隠しフォルダ以外、外付けへのリンクもたどる) |
 | `hub menu` | WezTerm の一覧用の TSV (`open<TAB>番号<TAB>名前<TAB>場所` / `new<TAB>場所`) |
 | `hub setup` | 母艦の準備。何度実行してもよい (下記) |
+| `hub adopt <フォルダ\|URL> [名前]` | ラップトップのフォルダを未コミットの変更ごと母艦の `~/<名前>` にコピーし、そこでの会話の履歴も移す (パスは母艦のものに書き換える)。URL なら母艦で clone。差分だけ送るので何度流してもよい |
 
 **見分け方 (表示):** 母艦の tmux は端末のタイトルを `󰚩 <窓名>` にする。WezTerm はそれを見て、タブを紫 (テーマの color5) の
 `󰚩 母艦 <名前>` にし、上のヘッダー (cheatbar) を「母艦」用 (tmux と Claude のキー) にする。母艦の tmux の下のバーの左端にも紫の「󰚩 母艦」の札。
@@ -56,7 +61,7 @@ ssh 越しの tmux コマンドには必ず `-u` を付ける (付けないと�
 
 `setup` がやること: mise で tmux を入れて `~/.local/bin/tmux` にリンク (sudo 不要)、
 `~/.claude/settings.json` に `"remoteControlAtStartup": true`、`~/hub` を作って信頼済みにする、
-`claude-hub.service` を有効化 (動いていれば tmux の設定を読み直す)、母艦の `~/.local/bin/hub` (→ `~/hub/dotfiles/scripts/claude-hub`) と母艦用の `~/.config/dotfiles/claude-hub` (localhost) を作る、このスキルと非公開メモを母艦にも配る。
+`claude-hub.service` を有効化 (動いていれば tmux の設定を読み直す)、母艦の `~/.local/bin/hub` (→ `~/hub/dotfiles/scripts/claude-hub`) と母艦用の `~/.config/dotfiles/claude-hub` (localhost) を作る、このスキルと fleet スキルと非公開メモを母艦にも配る (母艦で dotfiles を stow 済みならリンクのまま使う)、母艦の `~/.claude/CLAUDE.md` に機械の役割分担を書く。
 
 ## 母艦の注意点
 
