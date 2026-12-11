@@ -127,6 +127,16 @@ omarchy theme set Spurs
 
 `claude/hooks.example.json` を `~/.claude/settings.json` にマージすると、Claude Codeのhooksが `scripts/claude-wezterm-state` 経由でWezTermへ状態を通知し、タブアイコン色が working(橙) / waiting(黄) / attention(赤) に変わります。`LEADER c` のセッション切替には画面プレビューと状態が表示され、Waybarには稼働セッション数が出ます。
 
+## 計算機をまとめて使う (fleet / pueue / labwatch)
+
+手元のラップトップから、GPU のある自宅デスクトップや研究室の機械に重い仕事を投げて見張るための仕組みです。
+
+- **機材の一覧** は `~/.config/dotfiles/fleet.toml` (git 外、`chmod 600`)。見本は `presets/fleet.example.toml`。ホスト名・ユーザー名・アドレスは公開リポジトリに書かない
+- **ssh の別名** は `~/.config/dotfiles/ssh_config` か `~/.ssh/config.local` に書く (`ssh/.ssh/config` が `Include` する)
+- **計算機側**: `scripts/install-pueue` で pueue を sudo なしで入れる (版と sha256 を固定。pueued はユーザーの systemd で常駐)
+- **`scripts/fleet`**: `fleet` で全台の CPU・メモリ・GPU・ジョブ数、`fleet run <host> [-g group] -- '<cmd>'` でジョブを投げる、`fleet jobs` / `fleet log` / `fleet follow` で見る
+- **`scripts/labwatch`**: 一覧の機械の pueue を 1 分ごとに読み、終わったジョブを成功/失敗つきで通知し、バーのピル (✓ 成功 / ✗ 失敗) に出す
+
 ## ホスト固有設定
 
 共有しにくいモニター配置は `profiles/<hostname>/hypr/monitors.lua` (Quattro) / `monitors.conf` (3.x) に分離します。現在は `profiles/omarchy/` が登録されています。
