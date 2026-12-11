@@ -141,7 +141,8 @@
           "classColors": {
             "running": "#58a6ff",
             "done": "#3fb950",
-            "unreachable": "#e5484d"
+            "unreachable": "#e5484d",
+            "failed": "#e5484d"
           },
           "classOpacity": {
             "idle": 0.45
