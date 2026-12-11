@@ -285,6 +285,8 @@ def classify(d):
         if kind == "Vivado":
             m = re.search(r"/xilinx/([^/ ]+)", args, re.I)
             label = m.group(1) if m and base in ("java", "bash", "sh") else base
+        if kind == "Chrome":
+            label = "chrome"
         if kind == "IDE" and ("antigravity" in args.lower() or base == "agy"):
             label = "antigravity"
         if kind == "LLM":
@@ -319,7 +321,8 @@ def meter(pct, width=10):
     pct = max(0.0, min(100.0, pct))
     color = 32 if pct < 50 else 33 if pct < 80 else 31
     full = round(pct / 100 * width)
-    return f"\033[{color}m{'█' * full}\033[2m{'░' * (width - full)}\033[0m"
+    # 空きは点で描く (░ はフォントによっては塗りつぶしに見える)
+    return f"\033[{color}m{'■' * full}\033[2m{'·' * (width - full)}\033[0m"
 
 
 def render_machine(name, h, d):
@@ -329,10 +332,12 @@ def render_machine(name, h, d):
     ncpu = d.get("ncpu", 1)
     usage = d.get("usage", 0.0)
     used, total = d.get("mem", (0, 1))
-    head = f"  CPU {meter(usage)} {usage:4.0f}% ({ncpu})   メモリ {meter(used / total * 100)} {used / 1048576:4.1f}/{total / 1048576:.0f}G"
+    head = f"  CPU {meter(usage)} {usage:3.0f}% ({ncpu})  メモリ {meter(used / total * 100)} {used / 1048576:4.1f}/{total / 1048576:.0f}G"
+    lines.append(head)
+    head = ""
     if "gpu" in d:
         u, gu, gt = d["gpu"]
-        head += f"   GPU {meter(u, 6)} {u:3d}% {gu / 1024:.1f}/{gt / 1024:.0f}G"
+        head += f"  GPU {meter(u)} {u:3d}% {gu / 1024:.1f}/{gt / 1024:.0f}G"
     if "pueue" in d:
         run = wait = fail = 0
         for t in d["pueue"].get("tasks", {}).values():
@@ -340,8 +345,9 @@ def render_machine(name, h, d):
             run += key == "Running"
             wait += key in ("Queued", "Stashed")
             fail += failed
-        head += f"   ジョブ 実行{run} 待ち{wait}" + (f" \033[31m失敗{fail}\033[0m" if fail else "")
-    lines.append(head)
+        head += f"  ジョブ 実行{run} 待ち{wait}" + (f" \033[31m失敗{fail}\033[0m" if fail else "")
+    if head:
+        lines.append(head)
     kinds, claude_dirs = classify(d)
     shown = 0
     for kind in KIND_ORDER:
@@ -363,7 +369,7 @@ def render_machine(name, h, d):
         else:
             detail = ", ".join(names[:3]) + (f" ほか{len(names) - 3}" if len(names) > 3 else "")
         gpu = f"  GPU {k['gpu'] / 1024:.1f}G" if k["gpu"] else ""
-        lines.append(f"    {pad(kind, 7)} {k['cpu'] / ncpu:5.1f}%  {fmt_kib(k['rss']):>6}  ×{k['count']:<3} \033[2m{detail[:70]}\033[0m{gpu}")
+        lines.append(f"    {pad(kind, 7)} {k['cpu'] / ncpu:5.1f}%  {fmt_kib(k['rss']):>6}  ×{k['count']:<3} \033[2m{detail[:56]}\033[0m{gpu}")
     if not shown:
         lines.append("    \033[2m(目立つものは動いていない)\033[0m")
     lines.append("")
@@ -400,8 +406,7 @@ def cmd_top(args):
             started = time.time()
             with ThreadPoolExecutor(max_workers=len(hosts)) as ex:
                 results = dict(ex.map(lambda kv: top_once(*kv), hosts.items()))
-            lines = [f"\033[2mfleet top  {time.strftime('%H:%M:%S')}  CPU% は機械全体に対する割合"
-                     + ("  Ctrl+C で終わる  (全部を見るなら fleet btop)" if tty else "") + "\033[0m", ""]
+            lines = [f"\033[2mfleet top {time.strftime('%H:%M:%S')}  % は機械全体の CPU" + ("  Ctrl+C で終わる" if tty else "") + "\033[0m", ""]
             for name, h in hosts.items():
                 lines += render_machine(name, h, results.get(name))
             out = "\n".join(lines)
@@ -463,8 +468,8 @@ def cmd_btop(args):
         subprocess.Popen(
             ["wezterm", "--config", f"font_size={TOP_FONT_SIZE}", "start", "--always-new-process",
              "--class", "fleet-btop", "--cwd", os.path.expanduser("~"), "--", os.path.realpath(__file__), "btop", "--here"],
-            # WEZTERM_DROPDOWN: 一時の窓として扱い、セッションの自動復元・保存をしない
-            env={**os.environ, "WEZTERM_DROPDOWN": "1"},
+            # WEZTERM_DROPDOWN: 一時の窓として扱い、セッションの自動復元・保存をしない。WEZTERM_OPAQUE: 透かさない
+            env={**os.environ, "WEZTERM_DROPDOWN": "1", "WEZTERM_OPAQUE": "1"},
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         return
     if not os.environ.get("WEZTERM_PANE"):
