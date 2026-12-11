@@ -157,4 +157,13 @@ require("modules.hyperlinks").apply_to_config(config)
 -- config.keys を参照するので最後に読む
 require("modules.palette").apply_to_config(config)
 
+-- 窓の枠・コマンドパレット・文字選択・ペイン選択の UI も端末と同じフォントにする。
+-- 書かないと WezTerm 同梱の既定フォント (JetBrains Mono) を探しに行き、Arch の wezterm には
+-- 同梱されていないので「font_rules のフォントが見つからない」エラーの窓が出る
+config.window_frame = config.window_frame or {}
+config.window_frame.font = config.font
+config.command_palette_font = config.font
+config.char_select_font = config.font
+config.pane_select_font = config.font
+
 return config
