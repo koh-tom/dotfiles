@@ -3,8 +3,20 @@
 #   percentage … 残量 (%)
 #   class      … 充電中なら "charging" (ゲージが緑になる)
 #   marker     … 充電の上限 (battery-limit で 80% にしているとき、その位置に目盛り)
+#   右クリック (bar-battery profile) … 電源プロファイルを power-saver → balanced → performance の順に回す
 # 電池のない機械では何も出さない (ゲージは 0% のまま)。
 set -uo pipefail
+
+if [[ ${1:-} == profile ]]; then
+  case $(powerprofilesctl get) in
+    power-saver) next=balanced ;;
+    balanced) next=performance ;;
+    *) next=power-saver ;;
+  esac
+  powerprofilesctl set "$next" &&
+    notify-send -a battery -i battery "電源プロファイル: $next" 2>/dev/null
+  exit 0
+fi
 BAT=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -1)
 [[ -n $BAT ]] || { printf '{}\n'; exit 0; }
 
@@ -34,6 +46,8 @@ else
   tip+="\\n充電の上限: なし"
   marker=""
 fi
-tip+="\\nクリック: 充電の上限を切り替える"
+prof=$(powerprofilesctl get 2>/dev/null)
+[[ -n $prof ]] && tip+="\\n電源プロファイル: $prof"
+tip+="\\nクリック: 充電の上限を切り替える / 右クリック: 電源プロファイルを切り替える"
 
 printf '{"percentage":%d,"class":"%s","tooltip":"%s"%s}\n' "$cap" "$class" "$tip" "$marker"
