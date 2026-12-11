@@ -10,13 +10,13 @@
 
 [hosts.desktop]
 ssh = "user@desktop-hostname"
-role = "GPU 計算・実験"
+role = "計算・GPU・LLM・Claude の母艦"
 gpu = true
 pueue = true
 
 [hosts.lab]
 ssh = "lab-hostname"
-role = "研究室・Vivado"
+role = "FPGA・Vivado・研究室の計算"
 gpu = false
 pueue = true
 xilinx = "/tools/Xilinx/Vivado/2024.2/settings64.sh"
