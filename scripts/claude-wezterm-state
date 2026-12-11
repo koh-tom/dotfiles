@@ -4,7 +4,7 @@
 # WezTerm側 (tab.lua) がこの値でタブアイコンの色を変える。
 #   working   = 処理中 / waiting = 入力待ち / attention = 許可待ち等の通知 / (空) = 終了
 #
-# hookはターミナル配下で走るので /dev/tty へ OSC 1337 SetUserVar を直接書く。
+# hookはターミナル配下で走るので /dev/tty (無ければ親 claude の端末) へ OSC 1337 SetUserVar を直接書く。
 # tty が無いコンテキスト (headless等) では静かに何もしない。失敗してもhookを止めない。
 
 state="${1:-}"
@@ -13,9 +13,21 @@ state="${1:-}"
 hook_json=""
 [[ -t 0 ]] || hook_json=$(timeout 1 cat 2>/dev/null)
 
+# hook 自体は制御端末 (/dev/tty) を持たないことがあるので、親 (claude) をたどって端末を探す
+tty_name="" pid=$$
+for _ in 1 2 3 4 5; do
+  read -r t ppid < <(ps -o tty=,ppid= -p "$pid")
+  if [[ -n $t && $t != "?" ]]; then tty_name="/dev/$t"; break; fi
+  [[ -n $ppid && $ppid != 0 ]] || break
+  pid=$ppid
+done
+
 {
-  if [[ -w /dev/tty ]]; then
-    printf '\033]1337;SetUserVar=claude_state=%s\007' "$(printf %s "$state" | base64 | tr -d '\n')" >/dev/tty
+  # /dev/tty が使えればそれへ、無ければ親の端末へ直接書く
+  out=/dev/tty
+  { : >/dev/tty; } 2>/dev/null || out=$tty_name
+  if [[ -n $out && -w $out ]]; then
+    printf '\033]1337;SetUserVar=claude_state=%s\007' "$(printf %s "$state" | base64 | tr -d '\n')" >"$out"
   fi
 } 2>/dev/null
 
@@ -32,14 +44,6 @@ if [[ -n ${WEZTERM_PANE:-} ]] && command -v jq >/dev/null; then
       rm -f "$file"
     else
       mkdir -p "$dir"
-      # hook 自体は tty を持たないことがあるので、親 (claude) をたどって端末を探す
-      tty_name="" pid=$$
-      for _ in 1 2 3 4 5; do
-        read -r t ppid < <(ps -o tty=,ppid= -p "$pid")
-        if [[ -n $t && $t != "?" ]]; then tty_name="/dev/$t"; break; fi
-        [[ -n $ppid && $ppid != 0 ]] || break
-        pid=$ppid
-      done
       prev='{}'
       [[ -r $file ]] && prev=$(cat "$file")
       [[ -n $hook_json ]] || hook_json='{}'
