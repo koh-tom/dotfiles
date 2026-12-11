@@ -3,6 +3,9 @@
 set -u
 
 ROOT="${DOTFILES_ROOT:-$HOME/dotfiles}"
+
+# zsh を通らずに (フックやタイマーから) 呼ばれても mise や ~/.local/bin のコマンドが見えるように
+export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
 failures=0
 warnings=0
 
