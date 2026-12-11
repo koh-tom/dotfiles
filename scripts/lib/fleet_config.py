@@ -1,6 +1,7 @@
 # 機材の一覧 (~/.config/dotfiles/fleet.toml) を読む。scripts/fleet と scripts/labwatch が使う。
 # 一覧は公開リポジトリに置かない (ホスト名・ユーザー名が入るため)。見本は presets/fleet.example.toml。
 import os
+import socket
 import tomllib
 
 CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "dotfiles", "fleet.toml")
@@ -39,3 +40,17 @@ def load():
             "xilinx": str(h.get("xilinx", "")),
         }
     return hosts
+
+
+def is_local(target):
+    """ssh の宛先がこの機械自身か (母艦の上で fleet を使うと自分には ssh せずその場で動かす)"""
+    host = target.rsplit("@", 1)[-1]
+    me = socket.gethostname().split(".")[0]
+    return host in (me, "localhost") or host.split(".")[0] == me
+
+
+def command(target, script, tty=False):
+    """target で script を動かすコマンド列 (この機械なら bash -c、他なら ssh)"""
+    if is_local(target):
+        return ["bash", "-c", script]
+    return ["ssh", *(["-t"] if tty else SSH_OPTS), target, script]

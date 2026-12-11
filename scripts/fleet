@@ -57,7 +57,7 @@ def host_or_die(hosts, name):
 
 def ssh(target, script, timeout=TIMEOUT):
     return subprocess.run(
-        ["ssh", *fleet_config.SSH_OPTS, target, script],
+        fleet_config.command(target, script),
         capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL,
     )
 
@@ -270,14 +270,15 @@ def cmd_log(args):
     h = host_or_die(hosts_or_die(), args[0])
     lines = args[2] if len(args) > 2 and args[2].isdigit() else "40"
     # pueue の --lines は出力が出ないことがあるので、--full の末尾を切る (見出しの約 10 行も含めて)
-    os.execvp("ssh", ["ssh", *fleet_config.SSH_OPTS, h["ssh"],
-                      f"{fleet_config.PUEUE} log {args[1]} --full | tail -n {int(lines) + 10}"])
+    argv = fleet_config.command(h["ssh"], f"{fleet_config.PUEUE} log {args[1]} --full | tail -n {int(lines) + 10}")
+    os.execvp(argv[0], argv)
 
 
 def cmd_follow(args):
     need_id(args, "fleet follow <host> <id>")
     h = host_or_die(hosts_or_die(), args[0])
-    os.execvp("ssh", ["ssh", "-t", h["ssh"], f"{fleet_config.PUEUE} follow {args[1]}"])
+    argv = fleet_config.command(h["ssh"], f"{fleet_config.PUEUE} follow {args[1]}", tty=True)
+    os.execvp(argv[0], argv)
 
 
 def cmd_ssh(args):
