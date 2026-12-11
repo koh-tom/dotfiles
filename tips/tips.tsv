@@ -65,7 +65,7 @@ Hyprland	⌘^V	クリップボード履歴 (Omarchy 標準パネル) から選�
 Hyprland	⌘Alt ← / →	ワークスペースを左右に移動
 Hyprland	⌘T	WezTerm を新しく開く (新規タブは ^⇧T)
 Hyprland	バー右上	dotfiles の未コミット数ピル。クリックで lazygit
-Hyprland	バー ✳	Claude セッション数。クリックで WezTerm へフォーカス
+Hyprland	バー ✳	Claude セッション数。クリックで管制パネル (状態・直近の入力を見て該当ペインへ移動)
 Hyprland	Omarchy メニュー	Setup > Dotfiles から Edit / Git / Doctor / Reapply / Spurs Mode
 #
 # --- mise タスク / ツール ---
