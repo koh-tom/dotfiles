@@ -1,0 +1,20 @@
+# 機材の一覧の見本。実物は ~/.config/dotfiles/fleet.toml に置く (git 外。ホスト名やユーザー名を公開しないため)
+#   cp presets/fleet.example.toml ~/.config/dotfiles/fleet.toml && chmod 600 ~/.config/dotfiles/fleet.toml
+#
+# [hosts.<短い名前>]   fleet status / fleet run <短い名前> などで使う名前
+#   ssh   = ssh に渡す宛先 (user@host か、~/.ssh/config の別名)
+#   role  = 一覧に出す説明
+#   gpu   = nvidia-smi で GPU の使用率を見るか
+#   pueue = pueue のジョブを見るか (scripts/install-pueue で入れておく)
+
+[hosts.desktop]
+ssh = "user@desktop-hostname"
+role = "GPU 計算・実験"
+gpu = true
+pueue = true
+
+[hosts.lab]
+ssh = "lab-hostname"
+role = "研究室・Vivado"
+gpu = false
+pueue = true
