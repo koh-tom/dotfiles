@@ -6,7 +6,7 @@
   },
   "bar": {
     "position": "top",
-    "background": "glassy",
+    "background": "opaque",
     "layout": {
       "left": [
         {
@@ -219,19 +219,12 @@
           "width": 22
         },
         {
-          "id": "battery",
-          "type": "qml",
-          "source": "~/.config/omarchy/bar/modules/LimitGauge.qml",
-          "exec": "$HOME/dotfiles/scripts/bar-battery",
-          "interval": 30,
+          "id": "dotfiles.power",
           "label": "BAT",
           "limit": 20,
-          "alertBelow": true,
-          "padding": 4,
-          "margin": 1,
-          "onClick": "$HOME/dotfiles/scripts/battery-limit toggle",
           "width": 22,
-          "onRightClick": "$HOME/dotfiles/scripts/bar-battery profile"
+          "padding": 4,
+          "margin": 1
         }
       ],
       "tray": []
