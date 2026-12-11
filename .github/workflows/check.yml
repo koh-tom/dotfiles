@@ -56,38 +56,39 @@ jobs:
           python3 -m json.tool claude/hooks.example.json >/dev/null
           python3 -m json.tool quattro/.config/omarchy/shell.json >/dev/null
           for f in tests/quattro-parity/known-diffs.json tests/quattro-parity/baseline/*.json \
-                   quattro/.config/omarchy/plugins/*/manifest.json; do
+                   quattro/.config/omarchy/plugins/*/manifest.json presets/*.json; do
             python3 -m json.tool "$f" >/dev/null
           done
 
-      - name: Omarchy menu extension JSONC validity
+      - name: JSONC validity (Omarchy menu extension / Waybar)
         run: |
-          python3 - quattro/.config/omarchy/extensions/omarchy-menu.jsonc <<'EOF'
+          python3 - quattro/.config/omarchy/extensions/omarchy-menu.jsonc waybar/.config/waybar/config.jsonc <<'EOF'
           import json, sys
           # 文字列の外にある // コメントと /* */ コメントだけを落として JSON として読む
-          text = open(sys.argv[1], encoding='utf-8').read()
-          out, i, in_str = [], 0, False
-          while i < len(text):
-              c = text[i]
-              if in_str:
-                  out.append(c)
-                  if c == '\\':
-                      out.append(text[i + 1]); i += 1
+          for path in sys.argv[1:]:
+              text = open(path, encoding='utf-8').read()
+              out, i, in_str = [], 0, False
+              while i < len(text):
+                  c = text[i]
+                  if in_str:
+                      out.append(c)
+                      if c == '\\':
+                          out.append(text[i + 1]); i += 1
+                      elif c == '"':
+                          in_str = False
                   elif c == '"':
-                      in_str = False
-              elif c == '"':
-                  in_str = True; out.append(c)
-              elif text.startswith('//', i):
-                  i = text.find('\n', i)
-                  if i < 0: break
-                  continue
-              elif text.startswith('/*', i):
-                  i = text.index('*/', i) + 2
-                  continue
-              else:
-                  out.append(c)
-              i += 1
-          json.loads(''.join(out))
+                      in_str = True; out.append(c)
+                  elif text.startswith('//', i):
+                      i = text.find('\n', i)
+                      if i < 0: break
+                      continue
+                  elif text.startswith('/*', i):
+                      i = text.index('*/', i) + 2
+                      continue
+                  else:
+                      out.append(c)
+                  i += 1
+              json.loads(''.join(out))
           EOF
 
       - name: "Stow dry-run (scripts/lib/packages.sh の一覧 — Omarchy 3.x / Quattro / Ubuntu)"
