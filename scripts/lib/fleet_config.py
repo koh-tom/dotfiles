@@ -20,7 +20,7 @@ SSH_OPTS = [
 
 
 def load():
-    """{name: {ssh, role, gpu, pueue}} を返す。ファイルが無ければ空"""
+    """{name: {ssh, role, gpu, pueue, xilinx}} を返す。ファイルが無ければ空"""
     try:
         with open(CONFIG, "rb") as f:
             data = tomllib.load(f)
@@ -35,5 +35,7 @@ def load():
             "role": str(h.get("role", "")),
             "gpu": bool(h.get("gpu", False)),
             "pueue": bool(h.get("pueue", False)),
+            # Vivado/Vitis の settings64.sh か Vivado のフォルダ (fleet vivado が使う。無ければ PATH の vivado)
+            "xilinx": str(h.get("xilinx", "")),
         }
     return hosts
