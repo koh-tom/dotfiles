@@ -209,8 +209,10 @@ def cmd_run(args):
     workdir = opts["-d"] or "~"
     cd = 'cd "$HOME"' if workdir == "~" else (
         f'cd "$HOME"/{shlex.quote(workdir[2:])}' if workdir.startswith("~/") else f"cd {shlex.quote(workdir)}")
-    # コマンドは 1 つの文字列として pueue に渡す (pueue はそれをシェルで実行する)
-    script = f"{cd} && {fleet_config.PUEUE} {' '.join(shlex.quote(a) for a in add)} -- {shlex.quote(shlex.join(cmd))}"
+    # pueue はコマンドを 1 つの文字列にしてシェルで実行する。引数が 1 つならそれをシェルの文
+    # ('make -j8 && ./run' など) として、複数ならそれぞれをクォートしてつなげて渡す
+    command = cmd[0] if len(cmd) == 1 else shlex.join(cmd)
+    script = f"{cd} && {fleet_config.PUEUE} {' '.join(shlex.quote(a) for a in add)} -- {shlex.quote(command)}"
     p = ssh(h["ssh"], script)
     if p.returncode != 0:
         die((p.stderr or p.stdout).strip() or f"ssh が失敗 (終了コード {p.returncode})")
