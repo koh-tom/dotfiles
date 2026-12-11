@@ -28,6 +28,8 @@ Omarchyを母艦にした、ターミナル中心の個人用dotfilesです。GN
 | `fastfetch` | Spursロゴ付きシステム表示 | 全環境 |
 | `ssh` | 1Password SSH agent優先のSSH設定 | 全環境 |
 | `nvim` | Omarchy LazyVimに重ねる自分用プラグイン層 | 全環境 |
+| `claude-skills` | Claude Code のスキル (`~/.claude/skills/`。母艦 claude-hub の説明など) | 全環境 |
+| `presenterm` | 端末でスライドを出す presenterm の設定 (`scripts/slides`) | 全環境 |
 | `chrome` | Chromeの起動フラグ | Omarchy |
 | `hypr` | Hyprlandの追加設定 (.conf。Quattroでは移植元として残し、`HYPRLAND_CONFIG` は張らない) | Omarchy |
 | `omarchy` | テーマテンプレート、フック、メニュー拡張 (`menu.sh` は3.xのみ) | Omarchy |
