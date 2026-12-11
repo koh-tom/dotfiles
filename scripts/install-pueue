@@ -1,0 +1,71 @@
+#!/bin/bash
+# pueue (ジョブを順番に流すキュー) を sudo なしで ~/.local/bin に入れ、pueued をユーザーの systemd で常駐させる。
+# 研究室の機械のように root を触れない所でも入れられるようにするためのもの。
+#
+#   install-pueue            入れる (入っていて同じ版なら何もしない) + pueued を起動
+#   install-pueue --check    入っている版と pueued の状態を出すだけ
+#
+# 版と sha256 はここに固定する。ダウンロードしたものがこの値と違えば入れない
+# (GitHub の release の digest を、版を上げるときに手で写す)。
+set -euo pipefail
+
+VERSION=v4.0.5
+ARCH=x86_64-unknown-linux-musl
+declare -A SHA256=(
+  [pueue]=5bf543b1861a5e5f449e38a5c6902cbcef473dca4d510023c22ec707b7c9307f
+  [pueued]=de73266add8b61d622bd011a078929a2a788609b7e8511fb07e9162e6977ad7e
+)
+BIN_DIR="$HOME/.local/bin"
+UNIT_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+
+installed_version() {
+  "$BIN_DIR/pueue" --version 2>/dev/null | awk '{print "v" $2}'
+}
+
+if [[ ${1:-} == --check ]]; then
+  printf 'pueue: %s\n' "$(installed_version || true)"
+  systemctl --user is-active pueued.service 2>/dev/null || true
+  exit 0
+fi
+
+[[ $(uname -m) == x86_64 ]] || { echo "x86_64 以外は未対応 ($(uname -m))" >&2; exit 1; }
+
+if [[ $(installed_version || true) != "$VERSION" ]]; then
+  tmp=$(mktemp -d)
+  trap 'rm -rf "$tmp"' EXIT
+  for name in pueue pueued; do
+    url="https://github.com/Nukesor/pueue/releases/download/$VERSION/$name-$ARCH"
+    curl -fsSL -o "$tmp/$name" "$url"
+    got=$(sha256sum "$tmp/$name" | awk '{print $1}')
+    if [[ $got != "${SHA256[$name]}" ]]; then
+      printf '%s の sha256 が固定値と違うので入れない\n  期待: %s\n  実際: %s\n' "$name" "${SHA256[$name]}" "$got" >&2
+      exit 1
+    fi
+  done
+  mkdir -p "$BIN_DIR"
+  install -m 755 "$tmp/pueue" "$tmp/pueued" "$BIN_DIR/"
+  printf 'pueue %s を %s に入れた\n' "$VERSION" "$BIN_DIR"
+fi
+
+# pueued はユーザーの systemd で常駐させる (ログアウトしても止まらないよう linger も試す)
+mkdir -p "$UNIT_DIR"
+cat >"$UNIT_DIR/pueued.service" <<EOF
+[Unit]
+Description=pueue daemon (dotfiles scripts/install-pueue)
+
+[Service]
+ExecStart=$BIN_DIR/pueued -v
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+EOF
+systemctl --user daemon-reload
+systemctl --user enable --now pueued.service
+systemctl --user restart pueued.service
+if [[ $(loginctl show-user "$USER" -p Linger --value 2>/dev/null) != yes ]]; then
+  loginctl enable-linger "$USER" 2>/dev/null ||
+    echo "linger を有効にできなかった (ログアウトすると pueued が止まる)。管理者に loginctl enable-linger $USER を頼む" >&2
+fi
+sleep 1
+"$BIN_DIR/pueue" status >/dev/null && echo "pueued 起動 OK"
