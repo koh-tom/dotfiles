@@ -268,6 +268,28 @@ if os.path.exists(p):
         proj["hasTrustDialogAccepted"] = True
         json.dump(d, open(p, "w"), indent=2, ensure_ascii=False)
 print("待ち受けの場所: ~/hub")
+
+# どのリポジトリで Claude を始めても機械の役割分担が分かるよう、ユーザー全体の CLAUDE.md に短く書く
+# (印の間だけを書き換える。詳しくはスキル fleet)
+p = os.path.expanduser("~/.claude/CLAUDE.md")
+begin, end = "<!-- dotfiles:fleet -->", "<!-- /dotfiles:fleet -->"
+block = f"""{begin}
+## 計算機の役割 (dotfiles の claude-hub setup が書いた。詳しくはスキル fleet)
+- この機械は Claude の母艦 (desktop): 会話の本体・計算・GPU。ユーザーはラップトップなどから画面だけつないでいる
+- 数分を超える処理 (学習・実験・ビルド) は直接流さず pueue に入れる (`pueue add -g gpu|cpu -l <ラベル> -- '<cmd>'`)。終わるとラップトップに成功/失敗が通知される
+- Vivado・FPGA・ZCU102 は lab (`ssh lab`, `fleet vivado lab -d <dir> <tcl>`, `fleet run lab -g fpga -- '<cmd>'`)。コードは git で同期する
+- 機材の実名やアドレスは ~/.config/dotfiles/ (git 外)。公開リポジトリに書かない
+{end}
+"""
+text = open(p).read() if os.path.exists(p) else ""
+if begin in text and end in text:
+    new = text[:text.index(begin)] + block.rstrip("\n") + text[text.index(end) + len(end):]
+else:
+    new = (text.rstrip("\n") + "\n\n" if text.strip() else "") + block
+if new != text:
+    os.makedirs(os.path.dirname(p), exist_ok=True)
+    open(p, "w").write(new)
+print("CLAUDE.md: 機械の役割分担を記入")
 PY
 
 # 母艦の上でも hub で一覧を出せるようにする (Windows やスマホの端末から ssh -t <母艦> ~/.local/bin/hub)
