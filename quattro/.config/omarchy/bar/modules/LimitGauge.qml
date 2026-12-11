@@ -1,8 +1,11 @@
 // RPG のリミットゲージ風に、割合 (CPU・メモリなど) を細いバーで見せるモジュール。
 // (dotfiles: quattro/.config/omarchy/bar/modules/LimitGauge.qml)
 //
-// ふだんは青いゲージが伸び縮みし、しきい値 (limit) を超えると黄色に変わって明滅する
-// (「LIMIT BREAK」状態。明滅は 1 秒ごとの切り替え)。ゲージの右に数字も出す。
+// ふだんは青いゲージで、しきい値 (limit) を超えると黄色に変わる
+// (「LIMIT BREAK」状態)。ゲージの右に数字も出す。
+//
+// バーの描き直しは値が変わったときだけにする。明滅も伸び縮みのアニメーションも
+// 付けない (付けるとバー全体が描き直され続け、quickshell と Hyprland が CPU を食う)。
 //
 // exec の JSON で状態も渡せる:
 //   class "muted"     … ゲージを灰色にし、数字の代わりに MUTE と出す (音量のミュート)
@@ -28,7 +31,6 @@
 //   fontSize    number  数字の大きさ px (既定 11)
 import QtQuick
 import Quickshell.Io
-import qs.Commons as Commons
 
 Item {
   id: root
@@ -56,16 +58,6 @@ Item {
   readonly property real padding: Number(setting("padding", 8))
   readonly property real rightMargin: Number(setting("margin", 0))
   readonly property color foreground: bar ? bar.foreground : "white"
-  readonly property bool animate: Commons.Style.duration(100) > 0
-  property bool blinkDim: false
-
-  Timer {
-    interval: 1000
-    repeat: true
-    running: root.limitBreak && root.animate
-    onTriggered: root.blinkDim = !root.blinkDim
-    onRunningChanged: if (!running) root.blinkDim = false
-  }
 
   // ゲージの色: LIMIT は黄、充電中は緑、ミュートは灰、ふだんは青
   readonly property color fillFrom: limitBreak ? "#ff9d2e" : charging ? "#1f9e5a"
@@ -141,14 +133,7 @@ Item {
           GradientStop { position: 1.0; color: root.fillTo }
         }
 
-        Behavior on width {
-          NumberAnimation { duration: Commons.Style.duration(250); easing.type: Easing.OutCubic }
-        }
 
-        // LIMIT 状態のあいだだけ明滅する。なめらかなアニメーションは毎フレーム
-        // バー全体を描き直して CPU を食う (quickshell と Hyprland で常時 40% 近く)
-        // ので、1 秒ごとに明暗を切り替えるだけにする (描き直しは 1 秒に 1 回)
-        opacity: root.limitBreak && root.animate && root.blinkDim ? 0.5 : 1.0
       }
 
       // 目盛り (充電の上限など)。ゲージの上下に少しはみ出す白い縦線
