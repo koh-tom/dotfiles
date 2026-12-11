@@ -4,6 +4,11 @@
 // ふだんは青いゲージが伸び縮みし、しきい値 (limit) を超えると黄色に変わって明滅する
 // (「LIMIT BREAK」状態)。ゲージの右に数字も出す。
 //
+// exec の JSON で状態も渡せる:
+//   class "muted"     … ゲージを灰色にし、数字の代わりに MUTE と出す (音量のミュート)
+//   class "charging"  … ゲージを緑にする (充電中)
+//   marker (0-100)    … ゲージの中のその位置に白い目盛りを立てる (充電の上限など)
+//
 // shell.json の bar.layout に { "id": "...", "type": "qml",
 //   "source": "~/.config/omarchy/bar/modules/LimitGauge.qml", ...settings } で置く。
 //
@@ -12,8 +17,11 @@
 //   interval    number  秒 (既定 5)
 //   label       string  ゲージの左に出す短い名前 (例 "CPU")
 //   limit       number  これ以上で LIMIT 状態 (既定 90)
+//   alertBelow  bool    true なら limit 以下で LIMIT 状態 (バッテリー残量向け。既定 false)
 //   width       number  ゲージの長さ px (既定 40)
 //   onClick / onRightClick / onMiddleClick   string  クリック時コマンド
+//   onScrollUp / onScrollDown                string  ホイール時コマンド
+//   クリックとホイールのあとは exec をすぐ読み直す
 //   padding     number  左右パディング px (既定 8)
 //   margin      number  右マージン px (既定 0)
 //   showValue   bool    右に数字を出す (既定 true)
@@ -31,6 +39,8 @@ Item {
 
   property real percent: 0
   property string tip: ""
+  property string state_: ""
+  property real marker: -1
 
   function setting(name, fallback) {
     var value = settings ? settings[name] : undefined
@@ -38,11 +48,22 @@ Item {
   }
 
   readonly property real limit: Number(setting("limit", 90))
-  readonly property bool limitBreak: percent >= limit
+  readonly property bool alertBelow: setting("alertBelow", false) === true
+  readonly property bool muted: state_ === "muted"
+  readonly property bool charging: state_ === "charging"
+  readonly property bool limitBreak: !muted && !charging
+    && (alertBelow ? percent <= limit : percent >= limit)
   readonly property real padding: Number(setting("padding", 8))
   readonly property real rightMargin: Number(setting("margin", 0))
   readonly property color foreground: bar ? bar.foreground : "white"
   readonly property bool animate: Commons.Style.duration(100) > 0
+
+  // ゲージの色: LIMIT は黄、充電中は緑、ミュートは灰、ふだんは青
+  readonly property color fillFrom: limitBreak ? "#ff9d2e" : charging ? "#1f9e5a"
+    : muted ? "#4a5060" : "#2556d8"
+  readonly property color fillTo: limitBreak ? "#fff27a" : charging ? "#8ff0a4"
+    : muted ? "#8a90a0" : "#7fd8ff"
+  readonly property color valueColor: limitBreak ? "#ffd84a" : root.foreground
 
   implicitWidth: row.implicitWidth + padding * 2 + rightMargin
   implicitHeight: bar ? bar.barSize : 26
@@ -54,6 +75,9 @@ Item {
     var p = Number(data.percentage)
     if (isFinite(p)) percent = Math.max(0, Math.min(100, p))
     tip = data.tooltip !== undefined ? String(data.tooltip) : ""
+    state_ = data["class"] !== undefined ? String(data["class"]) : ""
+    var m = Number(data.marker)
+    marker = data.marker !== undefined && isFinite(m) ? Math.max(0, Math.min(100, m)) : -1
   }
 
   Rectangle {
@@ -69,7 +93,7 @@ Item {
   Row {
     id: row
     anchors.centerIn: background
-    spacing: 5
+    spacing: 4
 
     Text {
       anchors.verticalCenter: parent.verticalCenter
@@ -80,7 +104,7 @@ Item {
       font.pixelSize: 9
       font.bold: true
       font.letterSpacing: 0.5
-      color: root.limitBreak ? "#ffd84a" : root.foreground
+      color: root.valueColor
       opacity: root.limitBreak ? 1 : 0.8
     }
 
@@ -104,8 +128,8 @@ Item {
         width: Math.max(0, (parent.width - 3) * root.percent / 100)
         gradient: Gradient {
           orientation: Gradient.Horizontal
-          GradientStop { position: 0.0; color: root.limitBreak ? "#ff9d2e" : "#2556d8" }
-          GradientStop { position: 1.0; color: root.limitBreak ? "#fff27a" : "#7fd8ff" }
+          GradientStop { position: 0.0; color: root.fillFrom }
+          GradientStop { position: 1.0; color: root.fillTo }
         }
 
         Behavior on width {
@@ -121,6 +145,17 @@ Item {
           NumberAnimation { to: 1.0; duration: 450; easing.type: Easing.InOutSine }
         }
       }
+
+      // 目盛り (充電の上限など)。ゲージの上下に少しはみ出す白い縦線
+      Rectangle {
+        visible: root.marker >= 0 && root.marker < 100
+        x: 1.5 + (parent.width - 3) * root.marker / 100 - width / 2
+        y: -1.5
+        width: 1.5
+        height: parent.height + 3
+        radius: 0.75
+        color: Qt.rgba(1, 1, 1, 0.9)
+      }
     }
 
     // 数字。桁が変わっても幅が揺れないよう "100%" の幅で右寄せにする
@@ -129,12 +164,13 @@ Item {
       visible: root.setting("showValue", true) !== false
       width: valueMetrics.width
       horizontalAlignment: Text.AlignRight
-      text: Math.round(root.percent) + "%"
+      text: root.muted ? "MUTE" : Math.round(root.percent) + "%"
       textFormat: Text.PlainText
       font.family: bar ? bar.fontFamily : "JetBrainsMono Nerd Font"
       font.pixelSize: Number(root.setting("fontSize", 11))
       font.features: { "tnum": 1 }
-      color: root.limitBreak ? "#ffd84a" : root.foreground
+      color: root.valueColor
+      opacity: root.muted ? 0.6 : 1
 
       TextMetrics {
         id: valueMetrics
@@ -161,8 +197,26 @@ Item {
       if (mouse.button === Qt.RightButton) command = String(root.setting("onRightClick", ""))
       else if (mouse.button === Qt.MiddleButton) command = String(root.setting("onMiddleClick", ""))
       else command = String(root.setting("onClick", ""))
-      if (command !== "" && bar) bar.run(command)
+      root.runAndRefresh(command)
     }
+
+    onWheel: function(wheel) {
+      var up = wheel.angleDelta.y > 0
+      root.runAndRefresh(String(root.setting(up ? "onScrollUp" : "onScrollDown", "")))
+    }
+  }
+
+  // コマンドを走らせ、少し待ってから exec を読み直す (音量などをすぐ反映する)
+  function runAndRefresh(command) {
+    if (command === "" || !bar) return
+    bar.run(command)
+    refresh.restart()
+  }
+
+  Timer {
+    id: refresh
+    interval: 250
+    onTriggered: if (!proc.running) proc.running = true
   }
 
   Process {
