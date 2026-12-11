@@ -232,8 +232,9 @@ local keys = {
         f:write(text)
         f:flush()
         f:close()
+        -- nvim を閉じたら一時ファイルも消す (スクロールバック全文が /tmp に残らないように)
         window:perform_action(act.SpawnCommandInNewTab({
-          args = { "nvim", "+", name },
+          args = { "sh", "-c", 'nvim + "$1"; rm -f "$1"', "sh", name },
         }), pane)
       end
     end),
