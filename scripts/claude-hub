@@ -14,6 +14,10 @@
 #   claude-hub repos        母艦にある git リポジトリの一覧
 #   claude-hub menu         WezTerm の選択画面用 (窓とリポジトリを TSV で)
 #   claude-hub setup        母艦の準備 (tmux・設定・自動起動・Remote Control)。何度実行してもよい
+#   claude-hub adopt <フォルダ|git の URL> [母艦での名前]
+#                           プロジェクトを母艦に載せる。手元のフォルダなら未コミットの変更ごと母艦の ~/<名前> に
+#                           コピーし、そのフォルダでの Claude の会話の履歴も移す (パスは母艦のものに書き換える)。
+#                           URL なら母艦で clone する。何度流しても差分だけ送る (手元は消さない)
 #
 # 母艦のホスト名は ~/.config/dotfiles/claude-hub に1行で書く (公開リポジトリには書かない)。
 # 仕組みの詳しい説明は Claude のスキル claude-hub (claude-skills/.claude/skills/claude-hub/SKILL.md)。
@@ -87,6 +91,46 @@ new_claude() {
     cd $q || { echo \"母艦に $dir がありません\" >&2; exit 1; }
     $TMUX_CMD new-window -P -F '#{window_index}' -t claude -c \"\$PWD\" \"$cmd\"")
   open_window "$idx"
+}
+
+# Claude の会話の記録の置き場所: ~/.claude/projects/<絶対パスの英数字以外を - にしたもの>
+project_key() {
+  printf %s "$1" | sed 's/[^A-Za-z0-9]/-/g'
+}
+
+adopt() {
+  local src=${1:?フォルダか git の URL を指定してください} name=${2:-}
+  local hub_home
+  # shellcheck disable=SC2016  # $HOME は母艦で展開させる
+  hub_home=$(on_hub 'printf %s "$HOME"')
+  if [[ $src =~ ^(https://|git@|ssh://) ]]; then
+    [[ -n $name ]] || name=$(basename "${src%.git}")
+    echo "== 母艦で clone: $src → ~/$name"
+    on_hub "cd \"\$HOME\" && { [ -d $(printf '%q' "$name") ] || git clone -q $(printf '%q' "$src") $(printf '%q' "$name"); }"
+  else
+    [[ -d $src ]] || { echo "フォルダがありません: $src" >&2; exit 1; }
+    src=$(cd "$src" && pwd)
+    [[ -n $name ]] || name=$(basename "$src")
+    is_local && { echo "母艦の上では adopt しない (手元のラップトップから流す)" >&2; exit 1; }
+    echo "== フォルダをコピー: $src → 母艦の ~/$name (未コミットの変更ごと。差分だけ送る)"
+    on_hub "mkdir -p \"\$HOME\"/$(printf '%q' "$name")"
+    # 公開しない GitHub アカウント切替 (ghpush) は持っていかない
+    rsync -aH --info=progress2 --exclude='zsh/.config/zsh/rc/functions/ghpush' "$src/" "$host:$name/"
+
+    local from to
+    from="$HOME/.claude/projects/$(project_key "$src")"
+    to=".claude/projects/$(project_key "$hub_home/$name")"
+    if [[ -d $from ]]; then
+      echo "== 会話の履歴を移す: $(du -sh "$from" | cut -f1)"
+      on_hub "mkdir -p \"\$HOME\"/$to"
+      rsync -a "$from/" "$host:$to/"
+      # 記録の中の絶対パス (作業場所・ファイル名) を母艦のものに書き換える
+      if [[ $src != "$hub_home/$name" ]]; then
+        on_hub "find \"\$HOME\"/$to -name '*.jsonl' -exec sed -i 's#$src#$hub_home/$name#g' {} +"
+      fi
+    fi
+  fi
+  echo "== 完了。claude-hub の一覧で「↻ ~/$name の前回の会話の続き」か「＋ ~/$name で新しい Claude」を選ぶ"
 }
 
 list() {
@@ -271,6 +315,7 @@ case ${1:-} in
   repos) repos ;;
   menu) menu ;;
   setup) setup ;;
-  -h | --help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//' ;;
-  *) echo "usage: claude-hub [attach | new <dir> [--continue] | open <n> | ls | repos | setup]" >&2; exit 1 ;;
+  adopt) shift; adopt "$@" ;;
+  -h | --help) sed -n '2,25p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) echo "usage: claude-hub [attach | new <dir> [--continue] | open <n> | ls | repos | setup | adopt <dir|url> [name]]" >&2; exit 1 ;;
 esac
