@@ -51,3 +51,5 @@ claude-skills/.claude/skills/synced/
 
 # Claude Code のプロジェクトごとの手元の許可設定
 .claude/settings.local.json
+# 機械ごとの mise の追加 (例: lab だけ cmake の版を固定)。~/.config/mise はこのフォルダへのリンクなので
+mise/.config/mise/config.local.toml
