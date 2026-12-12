@@ -30,6 +30,8 @@ import shlex
 import subprocess
 import sys
 import time
+import tomllib
+import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "lib"))
@@ -235,6 +237,42 @@ def check_pueue(target):
     return [pueue_task(t) for t in (status.get("tasks") or {}).values()], None
 
 
+# ntfy (スマホ) の送り先。母艦で scripts/install-ntfy が書く (git 外)。無ければ notify-send だけ
+NTFY_CONF = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "dotfiles", "ntfy.toml")
+
+
+def ntfy_conf():
+    try:
+        with open(NTFY_CONF, "rb") as f:
+            return tomllib.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def send(title, body, urgency, ok=True):
+    """通知を出す: この機械の画面 (notify-send) と、設定があれば ntfy (スマホ)"""
+    conf = ntfy_conf()
+    if conf and conf.get("url") and conf.get("token"):
+        msg = json.dumps({
+            "topic": conf.get("topic", "jobs"), "title": title, "message": body,
+            "priority": 3 if ok else 4, "tags": ["white_check_mark" if ok else "x"],
+        }).encode()
+        req = urllib.request.Request(conf["url"], data=msg, method="POST", headers={
+            "Authorization": f"Bearer {conf['token']}", "Content-Type": "application/json"})
+        try:
+            urllib.request.urlopen(req, timeout=10).close()
+        except (OSError, ValueError):
+            pass
+    if conf is None or conf.get("desktop_notify", True):
+        try:
+            subprocess.run(
+                ["notify-send", "--app-name=Lab", f"--urgency={urgency}", title, body],
+                timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+
+
 def notify_pueue(host, task, now):
     took = ""
     s, e = iso_ts(task.get("start")), iso_ts(task.get("end"))
@@ -247,13 +285,7 @@ def notify_pueue(host, task, now):
     body = f"{host} ・ pueue {task['id']}{took}"
     if not task.get("ok"):
         body += f" ・ {task.get('why', '')}\nfleet log {host} {task['id']} でログを見る"
-    try:
-        subprocess.run(
-            ["notify-send", "--app-name=Lab", f"--urgency={urgency}", title, body],
-            timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        pass
+    send(title, body, urgency, ok=task.get("ok"))
 
 
 def visible_pueue(data, now):
@@ -274,13 +306,7 @@ def notify(job, now):
     body = job["host"]
     if job.get("started"):
         body += f" ・ {human(now - job['started'])}"
-    try:
-        subprocess.run(
-            ["notify-send", "--app-name=Lab", f"{job['label']} が終わりました", body],
-            timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
-    except (OSError, subprocess.TimeoutExpired):
-        pass
+    send(f"{job['label']} が終わりました", body, "normal", ok=True)
 
 
 def poll(only_host=None):
