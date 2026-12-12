@@ -32,7 +32,7 @@ chmod 700 "$DIR" "${CONF%/*}"
 cat >"$DIR/etc/server.yml" <<EOF
 # install-ntfy が書いた (手で直しても次に流すと上書きされる)
 base-url: "https://$dns"
-listen-http: ":80"
+listen-http: ":8080"
 behind-proxy: true
 cache-file: "/var/lib/ntfy/cache.db"
 cache-duration: "72h"
@@ -52,7 +52,8 @@ Description=ntfy (pueue のジョブ完了をスマホへ。127.0.0.1 のみ)
 ContainerName=ntfy
 Image=$IMAGE
 Exec=serve
-PublishPort=127.0.0.1:$PORT:80
+# 中は 8080 で待つ (権限を全部外しているので 1024 未満の番号では待てない)
+PublishPort=127.0.0.1:$PORT:8080
 Volume=$DIR/etc:/etc/ntfy:Z
 Volume=$DIR/lib:/var/lib/ntfy:Z
 NoNewPrivileges=true
