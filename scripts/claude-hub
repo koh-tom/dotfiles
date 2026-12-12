@@ -273,6 +273,9 @@ setup() {
   fi
   # 2. 残り (tmux・Remote Control・自動起動) は母艦の上で実行する
   on_hub "$(cat <<'REMOTE'
+# git 外の非公開の設定とメモは自分だけが読めるようにする
+chmod 700 "$HOME/.config/dotfiles" && chmod -R go-rwx "$HOME/.config/dotfiles"
+[ -d "$HOME/hub/notes" ] && chmod 700 "$HOME/hub/notes"
 set -e
 # tmux: Shift+Enter や通知の素通しに 3.3 以上が要る。sudo 無しで mise から入れる
 if ! "$HOME/.local/bin/tmux" -V >/dev/null 2>&1; then
@@ -334,17 +337,21 @@ for p in ("~/.claude/CLAUDE.md", "~/.gemini/GEMINI.md"):
 print("CLAUDE.md / GEMINI.md: 機械の役割分担を記入")
 
 # Antigravity にも同じスキル (claude-hub / fleet) を見せる。
-# リンクにはしない: Antigravity は .claude を含む場所のファイルを読ませないので、毎回コピーし直す
+# リンクにはしない: Antigravity は .claude を含む場所のファイルを読ませないので、毎回コピーし直す。
+# 元は作業コピー (~/hub/dotfiles) を優先する (~/.claude/skills は stow 元の ~/dotfiles で、更新が遅れることがある)
 skills = os.path.expanduser("~/.gemini/config/skills")
 os.makedirs(skills, exist_ok=True)
 for name in ("claude-hub", "fleet"):
-    src = os.path.expanduser(f"~/.claude/skills/{name}")
-    dst = os.path.join(skills, name)
-    if not os.path.isdir(src):
+    src = next((p for p in (os.path.expanduser(f"~/hub/dotfiles/claude-skills/.claude/skills/{name}"),
+                            os.path.expanduser(f"~/.claude/skills/{name}")) if os.path.isdir(p)), None)
+    if not src:
         continue
+    dst = os.path.join(skills, name)
     if os.path.islink(dst):
         os.unlink(dst)
-    shutil.copytree(src, dst, dirs_exist_ok=True)
+    elif os.path.isdir(dst):
+        shutil.rmtree(dst)  # 元で消したファイルが残らないように置き直す
+    shutil.copytree(src, dst)
 print("Antigravity のスキル: claude-hub / fleet (コピー)")
 PY
 
