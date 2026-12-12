@@ -15,7 +15,7 @@ SSH_OPTS = [
     "-o", "ServerAliveInterval=5",
     "-o", "ServerAliveCountMax=2",
     "-o", "ControlMaster=auto",
-    "-o", "ControlPath=~/.ssh/cm-%r@%h:%p",
+    "-o", "ControlPath=~/.ssh/cm-%C",
     "-o", "ControlPersist=10m",
 ]
 
