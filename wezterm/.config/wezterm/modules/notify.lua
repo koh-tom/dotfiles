@@ -33,6 +33,9 @@ end)
 -- apply_to_config
 -- ---------------------------------------------------------------------------
 function module.apply_to_config(config)
+  -- 端末から来る通知 (OSC 777 / OSC 9。母艦の Claude の入力待ちなど) は、今見ているペインからのものは出さない
+  config.notification_handling = "SuppressFromFocusedPane"
+
   -- 特殊なイベント「SEND_NOTIFICATION」を登録 (他モジュールから呼び出し可能に)
   wezterm.on("user-defined-notify", function(window, pane, title, msg)
     module.send_notification(window, title, msg)
