@@ -22,12 +22,25 @@ for _ in 1 2 3 4 5; do
   pid=$ppid
 done
 
+# 端末へエスケープ列を送る。tmux の中 (母艦) では DCS パススルーで包まないと tmux が捨てるので包む
+# (中の ESC は 2 つ重ねる。母艦の tmux は allow-passthrough on)
+send_osc() {
+  local seq=$1
+  if [[ -n ${TMUX:-} ]]; then
+    seq=$'\033Ptmux;'${seq//$'\033'/$'\033\033'}$'\033\\'
+  fi
+  printf '%s' "$seq" >"$out"
+}
+
+out=""
 {
   # /dev/tty が使えればそれへ、無ければ親の端末へ直接書く
   out=/dev/tty
   { : >/dev/tty; } 2>/dev/null || out=$tty_name
   if [[ -n $out && -w $out ]]; then
-    printf '\033]1337;SetUserVar=claude_state=%s\007' "$(printf %s "$state" | base64 | tr -d '\n')" >"$out"
+    send_osc $'\033]1337;SetUserVar=claude_state='"$(printf %s "$state" | base64 | tr -d '\n')"$'\007'
+  else
+    out=""
   fi
 } 2>/dev/null
 
@@ -80,6 +93,16 @@ fi
 # 入力待ち・許可待ちは、見ていなければ通知を出す (押すとそのタブへ移動)。hook を待たせないよう切り離す
 if [[ ($state == "waiting" || $state == "attention") && -n ${WEZTERM_PANE:-} ]]; then
   setsid -f "$HOME/dotfiles/scripts/claude-notify-jump" "$state" "$WEZTERM_PANE" "$hook_json" >/dev/null 2>&1 </dev/null
+elif [[ ($state == "waiting" || $state == "attention") && -n ${TMUX:-} && -n $out ]]; then
+  # 母艦の上: 通知はつないでいるラップトップの WezTerm に出させる (OSC 777。見ているペインからのものは WezTerm が出さない)
+  {
+    dir=$(jq -r '.cwd // empty' <<<"$hook_json" 2>/dev/null)
+    msg=$(jq -r '.message // empty' <<<"$hook_json" 2>/dev/null)
+    if [[ $state == waiting ]]; then body="入力待ち"; else body=${msg:-許可待ち}; fi
+    [[ -n $dir ]] && body="$body (${dir/#$HOME/\~})"
+    body=$(printf %s "$body" | tr -d '\000-\037' | cut -c1-200)
+    send_osc $'\033]777;notify;Claude (母艦);'"$body"$'\007'
+  } 2>/dev/null
 fi
 
 exit 0
