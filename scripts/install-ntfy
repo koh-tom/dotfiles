@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# 母艦 (desktop) に ntfy を立て、pueue のジョブが終わったらスマホへ知らせる。root は要らない (rootless Podman)。
+#   ./scripts/install-ntfy            立てる / 設定を直す (何度流しても同じ結果)
+#
+# 流れ: 母艦の labwatch が 1 分ごとに各機械の pueue を読む (lab は ssh で拾う。lab からは何も送らない)
+#       → 終わったジョブを、127.0.0.1 の ntfy に送る → スマホの ntfy アプリが Tailscale 越しに受け取る
+#
+# - ntfy は 127.0.0.1 にだけ開ける。tailnet に出すのは root の tailscale serve (最後に表示するコマンド)
+# - 誰でも読み書きできない (deny-all)。送る側 (母艦) は書くだけのトークン、スマホは読むだけのユーザー
+# - 設定とデータは ~/hub/services/ntfy (700)、送り先とトークンは ~/.config/dotfiles/ntfy.toml (600)。どちらも git 外
+# - 通知に載せるのはジョブの短いラベル・機械の名前・成功/失敗だけ (コマンドやパスは載せない)
+set -euo pipefail
+
+# 版はダイジェストで固定する (タグの付け替えで中身が変わらないように)
+IMAGE="docker.io/binwiederhier/ntfy:v2.30.0@sha256:fbdc720484cca95d544d50f76ad9e62d6e2f8a6912860e4afcf5210ae4764077"
+PORT=2586
+TOPIC="jobs"
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+DIR=$HOME/hub/services/ntfy
+CONF=${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/ntfy.toml
+QUADLET=${XDG_CONFIG_HOME:-$HOME/.config}/containers/systemd/ntfy.container
+UNITS=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
+
+command -v podman >/dev/null || { echo "podman がありません (setup-compute-node で入れる)" >&2; exit 1; }
+dns=$(tailscale status --json 2>/dev/null | python3 -c 'import json,sys; print(json.load(sys.stdin)["Self"]["DNSName"].rstrip("."))') ||
+  { echo "Tailscale の名前が取れません" >&2; exit 1; }
+
+umask 077
+mkdir -p "$DIR/etc" "$DIR/lib" "${CONF%/*}" "${QUADLET%/*}" "$UNITS"
+chmod 700 "$DIR" "${CONF%/*}"
+
+cat >"$DIR/etc/server.yml" <<EOF
+# install-ntfy が書いた (手で直しても次に流すと上書きされる)
+base-url: "https://$dns"
+listen-http: ":80"
+behind-proxy: true
+cache-file: "/var/lib/ntfy/cache.db"
+cache-duration: "72h"
+auth-file: "/var/lib/ntfy/auth.db"
+auth-default-access: "deny-all"
+enable-signup: false
+enable-login: true
+attachment-cache-dir: ""
+EOF
+
+cat >"$QUADLET" <<EOF
+# install-ntfy が書いた。rootless Podman の Quadlet (systemctl --user で ntfy.service になる)
+[Unit]
+Description=ntfy (pueue のジョブ完了をスマホへ。127.0.0.1 のみ)
+
+[Container]
+ContainerName=ntfy
+Image=$IMAGE
+Exec=serve
+PublishPort=127.0.0.1:$PORT:80
+Volume=$DIR/etc:/etc/ntfy:Z
+Volume=$DIR/lib:/var/lib/ntfy:Z
+NoNewPrivileges=true
+DropCapability=ALL
+
+[Service]
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
+EOF
+
+systemctl --user daemon-reload
+systemctl --user restart ntfy.service
+for _ in $(seq 30); do
+  curl -fsS "http://127.0.0.1:$PORT/v1/health" >/dev/null 2>&1 && break
+  sleep 1
+done
+curl -fsS "http://127.0.0.1:$PORT/v1/health" | grep -q '"healthy":true' || { echo "ntfy が起動しない (journalctl --user -u ntfy)" >&2; exit 1; }
+
+nt() { podman exec "$@"; }
+users=$(nt ntfy ntfy user list 2>&1 || true)
+
+# 送る側 (母艦): 書くだけ
+if ! grep -q 'user hub ' <<<"$users"; then
+  nt -e NTFY_PASSWORD="$(head -c 32 /dev/urandom | base64 | tr -d '/+=')" ntfy ntfy user add hub >/dev/null
+fi
+nt ntfy ntfy access hub "$TOPIC" write-only >/dev/null
+
+# スマホ: 読むだけ (アプリにはユーザー名とパスワードで入れる)
+phone_pass=""
+if ! grep -q 'user phone ' <<<"$users"; then
+  phone_pass=$(head -c 18 /dev/urandom | base64 | tr -d '/+=')
+  nt -e NTFY_PASSWORD="$phone_pass" ntfy ntfy user add phone >/dev/null
+fi
+nt ntfy ntfy access phone "$TOPIC" read-only >/dev/null
+
+# 送る側のトークン (無ければ作る)
+token=""
+[[ -r $CONF ]] && token=$(sed -n 's/^token = "\(.*\)"$/\1/p' "$CONF")
+if [[ -z $token ]]; then
+  token=$(nt ntfy ntfy token add hub 2>&1 | grep -o 'tk_[A-Za-z0-9]*' | head -1)
+fi
+cat >"$CONF" <<EOF
+# install-ntfy が書いた。labwatch がジョブの終わりをここへ送る (git 外・600)
+url = "http://127.0.0.1:$PORT"
+topic = "$TOPIC"
+token = "$token"
+# この機械 (母艦) の画面には notify-send で出さない (誰も見ていないため)
+desktop_notify = false
+EOF
+chmod 600 "$CONF"
+
+# 母艦でも labwatch を 1 分ごとに動かす (ラップトップの labwatch.timer と同じ中身)。
+# 動かすのは stow 元の ~/dotfiles のもの (作業コピーの書きかけを動かさないため)
+LABWATCH=$HOME/dotfiles/scripts/labwatch
+[[ -x $LABWATCH ]] || LABWATCH=$HERE/labwatch
+cat >"$UNITS/labwatch.service" <<EOF
+[Unit]
+Description=labwatch poll (install-ntfy)
+
+[Service]
+Type=oneshot
+ExecStart=$LABWATCH poll
+EOF
+cat >"$UNITS/labwatch.timer" <<'EOF'
+[Unit]
+Description=labwatch poll every minute (install-ntfy)
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=1min
+
+[Install]
+WantedBy=timers.target
+EOF
+systemctl --user daemon-reload
+systemctl --user enable --now labwatch.timer >/dev/null 2>&1
+
+echo "ntfy: http://127.0.0.1:$PORT (topic $TOPIC) / labwatch.timer: $(systemctl --user is-active labwatch.timer)"
+if [[ -n $phone_pass ]]; then
+  pf=$DIR/phone-login.txt
+  printf 'server: https://%s\ntopic: %s\nuser: phone\npassword: %s\n' "$dns" "$TOPIC" "$phone_pass" >"$pf"
+  chmod 600 "$pf"
+  echo "スマホのログイン情報: $pf (アプリに入れたら消してよい)"
+fi
+echo
+echo "tailnet に出すのは root で 1 回だけ (再起動後も残る):"
+echo "  tailscale serve --bg --https=443 http://127.0.0.1:$PORT"
