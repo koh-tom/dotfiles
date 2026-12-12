@@ -1,0 +1,13 @@
+#!/bin/bash
+# 計算ノード (母艦など) 用の notify-send の代わり。setup-compute-node が ~/.local/bin/notify-send にリンクする。
+# ssh 越しに動くもの (Antigravity IDE のサーバー、ssh で流したコマンド) が出す通知は、
+# 誰も見ていないこの機械の画面に出ても意味がなく、--wait 付きだと閉じられずに残り続ける。
+# そういう呼び出しと、画面がロック中のときは何も出さずに終わる。それ以外は本物の notify-send に渡す。
+if [[ -n ${SSH_CONNECTION:-} || -n ${VSCODE_IPC_HOOK_CLI:-} ]]; then
+  exit 0
+fi
+if [[ $(gdbus call --session --dest org.gnome.ScreenSaver --object-path /org/gnome/ScreenSaver \
+  --method org.gnome.ScreenSaver.GetActive 2>/dev/null) == "(true,)" ]]; then
+  exit 0
+fi
+exec /usr/bin/notify-send "$@"
