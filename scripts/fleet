@@ -557,9 +557,11 @@ def cmd_run(args):
         die((p.stderr or p.stdout).strip() or f"ssh が失敗 (終了コード {p.returncode})")
     tid = p.stdout.strip()
     print(f"{head[0]} にジョブ {tid} を入れました (fleet follow {head[0]} {tid} で出力を追う)")
-    # labwatch がすぐ拾えるよう、バーの状態を更新しておく (失敗しても無視)
-    labwatch = os.path.join(os.path.dirname(os.path.realpath(__file__)), "labwatch")
-    subprocess.Popen([labwatch, "poll"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # labwatch がすぐ拾えるよう、バーの状態を更新しておく (失敗しても無視)。
+    # 見張りの timer が動いている機械 (ラップトップ) でだけ。母艦で呼ぶと誰も見ない画面に通知が出る
+    if subprocess.run(["systemctl", "--user", "is-active", "--quiet", "labwatch.timer"]).returncode == 0:
+        labwatch = os.path.join(os.path.dirname(os.path.realpath(__file__)), "labwatch")
+        subprocess.Popen([labwatch, "poll"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def cmd_vivado(args):
