@@ -28,6 +28,9 @@ if [[ ! -S ${SSH_AUTH_SOCK:-} && -S ${XDG_RUNTIME_DIR:-/run/user/$UID}/ssh-agent
   export SSH_AUTH_SOCK=${XDG_RUNTIME_DIR:-/run/user/$UID}/ssh-agent.socket
 fi
 
+# rustup で入れた Rust (~/.cargo/bin) があれば使う (apt や mise の Rust の機械では何もしない)
+[[ -r $HOME/.cargo/env ]] && . "$HOME/.cargo/env"
+
 # ZDOTDIR
 export ZDOTDIR=$XDG_CONFIG_HOME/zsh
 
