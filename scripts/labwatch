@@ -44,15 +44,7 @@ HOST_TIMEOUT = 25  # 1ホストあたりの ssh 全体の上限 (秒)。poll が
 STALE_AFTER = 5 * 60  # これより古い poll 結果はバーで「古い」と出す (timer が止まっている)
 ICON = "\U000f048b"  # 󰒋 (nf-md-server)
 
-SSH_OPTS = [
-    "-o", "BatchMode=yes",
-    "-o", "ConnectTimeout=5",
-    "-o", "ServerAliveInterval=5",
-    "-o", "ServerAliveCountMax=2",
-    "-o", "ControlMaster=auto",
-    "-o", "ControlPath=~/.ssh/cm-%r@%h:%p",
-    "-o", "ControlPersist=10m",
-]
+SSH_OPTS = fleet_config.SSH_OPTS
 
 
 # ---- state ファイル -------------------------------------------------------
@@ -166,7 +158,7 @@ def check_host(host, jobs):
     """host 上の jobs を調べて ({id: (count, etimes)}, エラー文字列 or None) を返す"""
     try:
         proc = subprocess.run(
-            ["ssh", *SSH_OPTS, "--", host, "sh -s"],
+            ["sh", "-s"] if fleet_config.is_local(host) else ["ssh", *SSH_OPTS, "--", host, "sh -s"],
             input=remote_script(jobs), capture_output=True, text=True, timeout=HOST_TIMEOUT,
         )
     except subprocess.TimeoutExpired:
@@ -228,7 +220,7 @@ def check_pueue(target):
     """target の pueue を読んで ([task], エラー文字列 or None) を返す"""
     try:
         proc = subprocess.run(
-            ["ssh", *SSH_OPTS, "--", target, f"{fleet_config.PUEUE} status --json"],
+            fleet_config.command(target, f"{fleet_config.PUEUE} status --json"),
             capture_output=True, text=True, timeout=HOST_TIMEOUT, stdin=subprocess.DEVNULL,
         )
     except subprocess.TimeoutExpired:
