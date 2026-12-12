@@ -252,7 +252,15 @@ function module.apply_to_config(config)
     -- アイコン
     local icon, icon_color = get_icon_and_color(process_name, pane_title, cmdline, cached_cwd, is_ssh, tab.is_active, is_claude, claude_state)
     if is_hub then
-      icon, icon_color = ICONS.hub, ICON_COLORS.hub
+      -- 母艦の Claude の状態 (tmux 越しに届く user var) も色で出す
+      icon = ICONS.hub
+      if claude_state == "waiting" then
+        icon_color = ICON_COLORS.claude_waiting
+      elseif claude_state == "attention" then
+        icon_color = ICON_COLORS.claude_attention
+      else
+        icon_color = ICON_COLORS.hub
+      end
     end
 
     -- ズームインジケーター
