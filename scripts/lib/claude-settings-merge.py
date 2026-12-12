@@ -34,10 +34,12 @@ def load(path, default):
 
 
 def save(path, data):
+    # 設定・入力の履歴・プロジェクトの一覧なので、控えも含めて自分だけが読めるようにする
     if os.path.exists(path):
         shutil.copy(path, path + ".bak-claude-hub")
+        os.chmod(path + ".bak-claude-hub", 0o600)
     tmp = path + ".tmp"
-    with open(tmp, "w") as f:
+    with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
         f.write("\n")
     os.replace(tmp, path)
