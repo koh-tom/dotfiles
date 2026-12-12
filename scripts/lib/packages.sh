@@ -62,8 +62,14 @@ dotfiles_select_packages() {
 # ~/.claude や ~/.ssh がリンクになると、Claude の会話の記録・認証情報や ssh の鍵が
 # dotfiles の作業コピーの中に書かれてしまうので、stow の前に本物のフォルダとして作っておく
 dotfiles_prepare_dirs() {
-  mkdir -p "$HOME/.config" "$HOME/.claude" "$HOME/.ssh"
+  mkdir -p "$HOME/.config" "$HOME/.claude" "$HOME/.ssh" "$HOME/.config/dotfiles"
   chmod 700 "$HOME/.ssh"
+  # git 外の非公開の設定 (機材の一覧・ssh の別名など) は自分だけが読めるようにする
+  chmod 700 "$HOME/.config/dotfiles"
+  chmod -R go-rwx "$HOME/.config/dotfiles"
+  # ~/.ssh/config は stow で dotfiles の実ファイルへのリンクになる。グループに書き込みがあると
+  # ssh が「Bad owner or permissions」で止まる機械があるので、リンク先を 600 にする
+  chmod 600 "$(cd "${BASH_SOURCE[0]%/*}/../.." && pwd)/ssh/.ssh/config" 2>/dev/null || true
   # git config --global (gh auth login など) は ~/.gitconfig が無いと dotfiles の ~/.config/git/config に
   # 書き込むので、機械ごとの設定の置き場として空の ~/.gitconfig を先に作っておく
   [[ -e $HOME/.gitconfig ]] || : >"$HOME/.gitconfig"
