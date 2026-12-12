@@ -66,9 +66,10 @@ ssh 越しの tmux コマンドには必ず `-u` を付ける (付けないと�
 
 ## 母艦の注意点
 
-- **`claude` と打つと壊れた古い版が起動する** (母艦の mise に npm 版 claude があり PATH で先に来る)。
-  必ず `~/.local/bin/claude` を使う。claude-hub と service はそうしている。
-- **母艦の `~/dotfiles` は触らない** (stow で母艦の設定に使われていて、未コミットの変更がある)。
+- **claude は `~/.local/bin/claude` を明示して起動する**。ssh で流すコマンドやサービスなど、非対話のシェルでは
+  `~/.local/bin` が PATH に無いことがあるため (旧母艦の lab では mise の古い npm 版が先に来る問題もあった)。
+  claude-hub と service はそうしている。
+- **母艦の `~/dotfiles` は触らない** (stow で母艦自身の設定に使われている)。
   dotfiles の作業は母艦の `~/hub/dotfiles` (別のクローン) で行う。
 - **母艦からラップトップには入れない** (ラップトップに SSH サーバーが無い。スリープもする)。
   ラップトップの Hyprland の再読み込み・omarchy-shell・パリティテスト (`tests/quattro-parity/run`)・スクリーンショットは
