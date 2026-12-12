@@ -59,7 +59,8 @@
     dshow = -c diff.external=difft show --ext-diff
 
 [merge]
-    conflictstyle = zdiff3
+    # zdiff3 は git 2.35 から。lab (Ubuntu 22.04 の git 2.34) が設定ごと読めなくなるので diff3 にする
+    conflictstyle = diff3
 [user]
 	email = 223271102+koh-tom@users.noreply.github.com
 	name = koh-tom
