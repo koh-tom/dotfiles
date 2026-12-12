@@ -42,6 +42,7 @@ alias .....='cd ../../../..'
 alias cheat='~/dotfiles/scripts/dotfiles-cheatsheet'  # 全キーバインド/スニペット/タスク検索
 alias tip='~/dotfiles/scripts/dotfiles-tip'          # tips をランダム表示。tip -l で全件検索
 alias hub='~/dotfiles/scripts/claude-hub'          # Claude の母艦: hub / hub new ~/repo / hub ls (WezTerm では LEADER+Shift+h)
+alias fleet='~/dotfiles/scripts/fleet'      # 計算機たち: fleet / fleet top (SUPER+ALT+M) / fleet btop / fleet jobs / fleet run <host> -- '<cmd>'
 alias slides='~/dotfiles/scripts/slides'    # 端末でスライド発表: slides new / edit / <file> / notes / pdf (presenterm)
 alias reload='source "$ZDOTDIR/.zshrc"'
 alias cz='czg'                       # 対話式conventional commits
