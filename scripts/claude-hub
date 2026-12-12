@@ -333,15 +333,19 @@ for p in ("~/.claude/CLAUDE.md", "~/.gemini/GEMINI.md"):
         open(p, "w").write(new)
 print("CLAUDE.md / GEMINI.md: 機械の役割分担を記入")
 
-# Antigravity にも同じスキル (claude-hub / fleet) を見せる。~/.claude/skills のものへリンクするだけ
+# Antigravity にも同じスキル (claude-hub / fleet) を見せる。
+# リンクにはしない: Antigravity は .claude を含む場所のファイルを読ませないので、毎回コピーし直す
 skills = os.path.expanduser("~/.gemini/config/skills")
 os.makedirs(skills, exist_ok=True)
 for name in ("claude-hub", "fleet"):
     src = os.path.expanduser(f"~/.claude/skills/{name}")
     dst = os.path.join(skills, name)
-    if os.path.isdir(src) and not os.path.lexists(dst):
-        os.symlink(src, dst)
-print("Antigravity のスキル: claude-hub / fleet")
+    if not os.path.isdir(src):
+        continue
+    if os.path.islink(dst):
+        os.unlink(dst)
+    shutil.copytree(src, dst, dirs_exist_ok=True)
+print("Antigravity のスキル: claude-hub / fleet (コピー)")
 PY
 
 # 母艦の上でも hub で一覧を出せるようにする (Windows やスマホの端末から ssh -t <母艦> ~/.local/bin/hub)
