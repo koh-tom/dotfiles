@@ -59,6 +59,11 @@ else
   sed -i "s|^  runtime_directory: null\$|  runtime_directory: $runtime_dir|" "$conf_dir/pueue.yml"
 fi
 
+# ジョブのコマンドやログ (Vivado・実験の出力) を他のユーザーに読ませない (共有機の lab のため)
+mkdir -p "$runtime_dir"
+chmod 700 "$conf_dir" "$runtime_dir"
+chmod -R go-rwx "$conf_dir" "$runtime_dir"
+
 # pueued はユーザーの systemd で常駐させる (ログアウトしても止まらないよう linger も試す)
 mkdir -p "$UNIT_DIR"
 cat >"$UNIT_DIR/pueued.service" <<EOF
@@ -68,6 +73,8 @@ Description=pueue daemon (dotfiles scripts/install-pueue)
 [Service]
 ExecStart=$BIN_DIR/pueued -v
 Restart=on-failure
+# 新しく作るログや状態のファイルも自分だけが読めるようにする
+UMask=0077
 
 [Install]
 WantedBy=default.target
