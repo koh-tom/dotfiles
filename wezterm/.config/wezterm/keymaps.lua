@@ -13,6 +13,20 @@ local function switch_then_sync(action)
   end)
 end
 
+-- ALT+←/→: 隣のタブへ。ただし母艦 (claude-hub) のタブでは、キーをそのまま母艦の tmux に渡して
+-- 母艦の Claude の窓を左右に移る (tmux 側は scripts/claude-hub-tmux.conf の M-Left / M-Right)
+local function tab_or_hub(dir)
+  local key = dir < 0 and "LeftArrow" or "RightArrow"
+  local to_tab = switch_then_sync(act.ActivateTabRelative(dir))
+  return wezterm.action_callback(function(window, pane)
+    if require("modules.hub").is_hub_title(pane:get_title()) then
+      window:perform_action(act.SendKey({ key = key, mods = "ALT" }), pane)
+    else
+      window:perform_action(to_tab, pane)
+    end
+  end)
+end
+
 local module = {}
 
 -- ペインの比率を保存するテーブル
@@ -95,10 +109,10 @@ local keys = {
   -- タブ操作
   { key = "Tab", mods = "CTRL", action = switch_then_sync(act.ActivateTabRelative(1)) },
   { key = "Tab", mods = "SHIFT|CTRL", action = switch_then_sync(act.ActivateTabRelative(-1)) },
-  -- ALT+←/→ で隣のタブへ、ALT+SHIFT+←/→ でタブの並びを入れ替え。
+  -- ALT+←/→ で隣のタブへ (母艦のタブでは母艦の窓を左右に)、ALT+SHIFT+←/→ でタブの並びを入れ替え。
   -- SUPER+矢印は Hyprland (ウィンドウ操作)、CTRL+SHIFT+矢印は WezTerm 既定のペイン移動なので ALT にした
-  { key = "LeftArrow", mods = "ALT", action = switch_then_sync(act.ActivateTabRelative(-1)) },
-  { key = "RightArrow", mods = "ALT", action = switch_then_sync(act.ActivateTabRelative(1)) },
+  { key = "LeftArrow", mods = "ALT", action = tab_or_hub(-1) },
+  { key = "RightArrow", mods = "ALT", action = tab_or_hub(1) },
   { key = "LeftArrow", mods = "ALT|SHIFT", action = act.MoveTabRelative(-1) },
   { key = "RightArrow", mods = "ALT|SHIFT", action = act.MoveTabRelative(1) },
   -- 番号のタブへ: LEADER + 1〜9 (SUPER+数字は Hyprland のワークスペース切替に取られる)
