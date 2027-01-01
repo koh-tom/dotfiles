@@ -9,6 +9,8 @@ brew "stow"
 brew "git"
 brew "mise"
 brew "jq"
+# mise run doctor が Lua の設定 (WezTerm・nvim) の書式を確かめる luac
+brew "lua"
 # macOS の /bin/bash は 3.2 で、dotfiles のスクリプト (連想配列など) が動かない
 brew "bash"
 # GNU 版のコマンド (timeout・readlink -f・sed -i・date -d など)。zsh/.zshenv が BSD 版より前に置く
