@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Waybar用: 稼働中のClaude Codeセッション数をJSONで出力する。
 # 0件のときはtextを空にしてモジュールごと隠す。

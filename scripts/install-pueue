@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # pueue (ジョブを順番に流すキュー) を sudo なしで ~/.local/bin に入れ、pueued をユーザーの systemd で常駐させる。
 # 研究室の機械のように root を触れない所でも入れられるようにするためのもの。
 #

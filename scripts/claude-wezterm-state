@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Claude Codeのhookから呼ばれ、WezTermのペインuser var "claude_state" を更新する。
 # WezTerm側 (tab.lua) がこの値でタブアイコンの色を変える。

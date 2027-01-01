@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # ひらめきメモ。小さな入力欄に1行書くと、Obsidian の今日のデイリーノート (YYYY-MM-DD.md) の
 # 「## メモ」の下に「- HH:MM 本文」で追記する。SUPER+ALT+N から呼ぶ。
 #

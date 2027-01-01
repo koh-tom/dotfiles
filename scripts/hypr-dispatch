@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Hyprland の dispatch を .conf 構成 (0.56) と Lua 構成 (Omarchy 4 / Hyprland 0.57+) の両方で通す。
 #
 #   hypr-dispatch '<Lua式>' <旧dispatcher> [旧引数...]

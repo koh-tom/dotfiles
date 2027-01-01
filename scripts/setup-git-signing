@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # 1Password SSH agentの鍵でgitコミット署名(Verifiedバッジ)を有効化する。
 # 前提: 1Password → 設定 → 開発者 → "SSHエージェントを使用" がONで、SSH鍵が1つ以上あること。

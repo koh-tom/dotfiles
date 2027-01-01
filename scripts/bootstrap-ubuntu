@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # 新規インストールしたUbuntu/Debianへ、このdotfilesの「ツール群」だけを移植する。
 # Hyprland / Waybar / Omarchyのテーマ連携はOmarchy本体前提の機能のため対象外。

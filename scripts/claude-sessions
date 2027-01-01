@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 動いている Claude Code セッションの一覧を JSON 配列で出す (omarchy-shell の dotfiles.claude パネル用)。
 #
 #   claude-sessions              一覧を出す

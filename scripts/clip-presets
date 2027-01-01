@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # よく使う定型文のプリセット。SUPER+V の履歴 (cliphist) とは別枠。
 #

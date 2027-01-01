@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 発表モード: pdfpc か presenterm (端末のスライド。scripts/slides) を開いているか、画面共有 (xdg-desktop-portal-hyprland の配信) をしている間は
 # 通知を止める (Omarchy の「通知を止める」= Do Not Disturb)。終わったら元に戻す。
 # 自分で DND を入れていた場合は、終わっても勝手に切らない。

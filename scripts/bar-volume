@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 出力の音量を LimitGauge 用の Waybar 形式 JSON で出す (Quattro バー用)。
 #   percentage … 音量 (%)。100% を超えたら 100 で止める (数字はツールチップに出す)
 #   class      … ミュート中なら "muted" (ゲージが灰色になり MUTE と出る)

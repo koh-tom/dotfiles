@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Waybar の memory モジュール相当 (Quattro バー用、Waybar 形式 JSON を出力)。
 #   format:         " {percentage:>2}%"
 #   tooltip-format: "Memory: {used:0.1f} / {total:0.1f} GiB"

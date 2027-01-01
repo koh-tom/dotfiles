@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # dotfiles の tips (tips/tips.tsv) を表示する。
 #
 #   dotfiles-tip            … ランダムに1件 (シェル起動時・`tip` コマンド)

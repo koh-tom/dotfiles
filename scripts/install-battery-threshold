@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # system/battery/*.service を /etc/systemd/system/ へ配置し、有効化して即時適用する。
 # ThinkPad (thinkpad_acpi) 専用。sudoパスワードを聞かれる前提の手動実行スクリプト。

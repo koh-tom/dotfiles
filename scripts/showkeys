@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 打ったキーを画面の左下に出す / 消す (showmethekey)。SUPER+CTRL+SHIFT+K から呼ぶ。
 # 消すときは窓を閉じる: kill すると root で動く裏方 (showmethekey-cli) が残り、キー入力を読み続ける。
 CLASS=one.alynx.showmethekey

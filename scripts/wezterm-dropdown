@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # SUPER+` : 画面上部からスライドして出るドロップダウン WezTerm (Hyprland special workspace)。
 # 初回は起動、以降は表示/非表示をトグルする。配置・アニメーションは hypr/.config/hypr/dropdown.conf (Omarchy 4 では quattro/.config/hypr/personal/dropdown.lua)。
 # 別プロセスで起動し、WEZTERM_DROPDOWN でセッション復元を無効化している (wezterm.lua)。

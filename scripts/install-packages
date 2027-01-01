@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # packages/*.txt のマニフェストからOSパッケージを導入する。
 # Arch(pacman/yay)とUbuntu/Debian(apt)を自動判定する。

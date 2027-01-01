@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # dotfiles のマニュアル (Pond の User Manual 風)。
 # 「まず覚えるキー」と、tips/tips.tsv の全 tip を分類ごとの表にまとめ、glow で読む。
 # tips.tsv を足せば勝手に育つ。Omarchy メニューの Setup > Config > Dotfiles > Manual と SUPER+SHIFT+K から開く。

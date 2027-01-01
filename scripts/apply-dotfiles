@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 全 Stow パッケージを再適用する。パッケージ一覧は scripts/lib/packages.sh が唯一の定義。
 #
 #   scripts/apply-dotfiles            実機 (Quattro / 3.x) を判定して適用

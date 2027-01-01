@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # system/keyd/*.conf を /etc/keyd/ へ配置し、keydを有効化して再読込する。
 # keyd本体は packages/pacman.txt から導入する (./scripts/install-packages)。

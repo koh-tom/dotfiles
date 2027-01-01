@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # ~/.config/zsh/scripts/starship_directory.sh
 
 # Read the active Omarchy palette, with Catppuccin-compatible fallbacks.

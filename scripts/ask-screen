@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 画面の一部を Claude に聞く。範囲を選ぶ → 質問を入力 (空なら「これは何?」) → 答えを Markdown で浮いた窓に出す。
 # Hyprland のキー (SUPER+ALT+A) から呼ぶ。
 #

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Omarchy 3.x → 4 (Quattro) 移行の dotfiles 側手順。Omarchy 本体の移行
 # (メニュー Update > Omarchy to Quattro = omarchy-upgrade-to-quattro) の前後に1回ずつ実行する。
 #

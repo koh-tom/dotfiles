@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Waybar用: トッテナムの次戦をTheSportsDBから取得してJSONで出力する。
 # APIは6時間キャッシュ。試合当日は class=matchday でピルが光る。COYS!

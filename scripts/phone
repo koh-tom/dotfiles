@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # スマホ (Pixel) 連携。KDE Connect (kdeconnect-cli) の薄いラッパー。
 #
 #   phone                 端末の一覧と接続状態 (= phone status)

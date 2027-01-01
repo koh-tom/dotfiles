@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 計算ノード (母艦など) 用の notify-send の代わり。setup-compute-node が ~/.local/bin/notify-send にリンクする。
 # ssh 越しに動くもの (Antigravity IDE のサーバー、ssh で流したコマンド) が出す通知は、
 # 誰も見ていないこの機械の画面に出ても意味がなく、--wait 付きだと閉じられずに残り続ける。

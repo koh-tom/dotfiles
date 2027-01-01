@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Waybar用: ~/dotfiles の未コミット変更・未push状態をJSONで出力する。
 # クリーンなときはtextを空にしてモジュールごと隠す。

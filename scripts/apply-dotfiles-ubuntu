@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Ubuntu/Debian向け: Hyprland/Waybar/Omarchy専用パッケージを除いたサブセットをstowする。
 # 対応: scripts/apply-dotfiles (Arch/Omarchyでの全パッケージ版)

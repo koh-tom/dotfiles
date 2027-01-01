@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Omarchyの現在パレットから、ターミナル内CLIツールの配色を生成する。
 # theme-setフックと .zshrc の鮮度チェックから呼ばれる。

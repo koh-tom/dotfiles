@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # dotfiles操作の統合チートシート。
 # WezTermキーバインド / zenoスニペット / miseタスク / zshエイリアスを

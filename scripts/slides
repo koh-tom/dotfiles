@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 端末で Markdown のスライドを作って発表する (presenterm)。配色は Omarchy のテーマに合わせて自動で作られる。
 #
 #   slides new <file.md>     ひな形から新しいスライドを作る (タイトル・コード・画像・2段組・発表者ノートの例入り)

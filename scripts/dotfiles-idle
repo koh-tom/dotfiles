@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 自動ロック/スリープ (hypridle) を GUI から切り替える。Waybar の custom/idle-indicator が呼ぶ。
 #
 #   dotfiles-idle status     … Waybar 用JSON (常に表示。有効=󰒲 / 停止中=󰅶 赤)

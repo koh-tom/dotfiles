@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Waybar の cpu モジュール相当 (Quattro バー用、Waybar 形式 JSON を出力)。
 #   format:         " {usage:>2}%"
 #   tooltip-format: "CPU load: {load}\nAverage: {avg_frequency} GHz"

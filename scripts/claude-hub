@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Claude Code の母艦: 常時起動のマシンの tmux の中で Claude を動かし続け、どの端末からも同じセッションにつなぐ。
 # 会話の中身は母艦の1か所にだけあるので、ラップトップ・自宅の PC・スマホのどれから触っても続きになる。
 #   - PC から: claude-hub (ssh で母艦の tmux につなぐ。閉じても Claude は動き続ける)

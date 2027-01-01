@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # 充電の上限 (80% で止める) をバーのボタンから切り替える。ThinkPad (thinkpad_acpi) 用。
 #
 #   battery-limit status   … バー (DotfilesPill) 用 JSON。上限あり = 󰚥80 / 上限なし = 󰚥100 (黄)

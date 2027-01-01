@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # Ubuntu の計算機 (GPU あり/なし) を、手元から ssh で使う計算ノードにする。root で流す。
 #   sudo ./scripts/setup-compute-node [--root-key-from <手元の Tailscale アドレス> <鍵のコメント>]
 #
