@@ -1,4 +1,4 @@
-# macOS の既定のアプリ (duti の設定。scripts/macos-defaults が `duti <このファイル>` で当てる)
+# macOS の既定のアプリ (duti の書式。scripts/macos-defaults が 1 行ずつ duti -s で当てる)
 # 書式: <アプリの bundle id>  <UTI か .拡張子>  <役割: all / viewer / editor>
 
 # PDF は Skim (LaTeX の PDF が書き換わっても位置を保って読み直す)

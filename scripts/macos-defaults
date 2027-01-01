@@ -67,8 +67,10 @@ if ! command -v duti >/dev/null; then
 elif ((dry)); then
   grep -vE '^\s*(#|$)' "$duti_conf" | awk '{ printf "  %-10s → %s\n", $2, $1 }'
 else
-  # アプリがまだ入っていない行は duti が失敗を出すだけで、ほかの行は当たる
-  duti "$duti_conf" || echo "  (入っていないアプリの分は飛ばしました)"
+  # 1 行ずつ当てる (アプリがまだ入っていない行だけ飛ばす)
+  grep -vE '^\s*(#|$)' "$duti_conf" | while read -r app type role; do
+    duti -s "$app" "$type" "$role" 2>/dev/null || echo "  飛ばしました: $type → $app (アプリが入っていない?)"
+  done
 fi
 
 if ((dry)); then
