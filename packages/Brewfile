@@ -22,6 +22,9 @@ brew "gawk"
 brew "gnu-tar"
 # WezTerm の上のキー一覧 (cheatbar) を絵にする
 brew "librsvg"
+# PDF と画像を端末で見る (yazi のプレビュー、presenterm の画像、nvim の texpages の pdfinfo / pdftotext)
+brew "poppler"
+brew "chafa"
 # GitHub の CLI (gh auth login。アカウントの切り替えは git 外の ghpush)
 brew "gh"
 
