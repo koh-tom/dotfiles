@@ -48,6 +48,14 @@ git clone https://github.com/koh-tom/dotfiles ~/dotfiles
 | Zotero / Skim | 論文の管理 / LaTeX の PDF (書き換わっても位置を保って読み直す) |
 | Thaw | メニューバーのアイコンを畳む (ノッチの裏に隠れないように。Ice の後継)。一度開いて、ログイン時に起動をオン |
 | LocalSend | スマホとのファイルや文字のやり取り |
+| LuLu | 外へ出ていく通信をアプリごとに許可する。初回にネットワーク拡張の許可が要る。しばらくは確認がよく出る (許可したものは覚える) |
+| KeyClu | Cmd を長押しすると、今のアプリのショートカット一覧が出る |
+| LinearMouse | 外付けのマウスだけスクロールの向きを逆にする (トラックパッドはそのまま) |
+| MonitorControl | 外部モニターの明るさ・音量をキーボードで変える |
+| IINA / Keka | 動画 / 圧縮ファイル |
+| choose-gui | Cmd+Option+h の母艦の選択の小窓 (`scripts/hub-choose`) |
+
+既定のアプリ (PDF は Skim、動画は IINA、圧縮ファイルは Keka) は `system/macos/default-apps.duti` に書いてあり、`scripts/macos-defaults` が当てる。
 
 ## Omarchy との対応表
 
