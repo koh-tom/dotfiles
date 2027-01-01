@@ -82,7 +82,6 @@ cat <<'EOF'
 完了。ここからは手で行います (docs/macos.md に詳しく書いてあります):
   1. WezTerm を開き直す (新しい zsh の設定が読まれる)
   2. AeroSpace・Karabiner-Elements・Raycast を一度開き、アクセシビリティ・入力監視の許可を出す
-     Karabiner-Elements はキーボードの種類 (JIS か US か) を聞いてくるので答える
   3. Raycast を Cmd+Space にする: システム設定 → キーボード → キーボードショートカット → Spotlight のチェックを外す
   4. Tailscale を開いてログインする
   5. ssh の鍵を作って母艦と GitHub に登録する:

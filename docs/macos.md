@@ -25,7 +25,7 @@ git clone https://github.com/koh-tom/dotfiles ~/dotfiles
 |---|---|
 | WezTerm を開き直す | 新しい zsh の設定が読まれる |
 | AeroSpace・Karabiner-Elements・Raycast の許可 | 一度開くと「アクセシビリティ」「入力監視」の許可を求められるので、システム設定で許可する |
-| Karabiner のキーボードの種類 | 初回に JIS か US かを聞かれるので答える |
+| Karabiner のキーボードの種類 | JIS と書いてある (`karabiner.json`)。US 配列の Mac で使うときは `"ansi"` に変える |
 | Raycast を Cmd+Space に | システム設定 → キーボード → キーボードショートカット → Spotlight の「Spotlight 検索を表示」を外してから、Raycast の設定で Cmd+Space を割り当てる |
 | Tailscale にログイン | メニューバーの Tailscale から |
 | ssh の鍵 | 下の「ssh の鍵」 |
