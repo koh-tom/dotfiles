@@ -48,6 +48,8 @@ cask "zotero"
 cask "skim"
 # メニューバーのアイコンを畳む (M4 Air のノッチの裏に隠れて押せなくなるため)
 cask "jordanbaird-ice"
+# スマホ (Pixel) とのファイル・文字のやり取り (KDE Connect の代わり。ファイルだけなら Tailscale の Taildrop でも送れる)
+cask "localsend"
 
 # --- フォント ---
 cask "font-jetbrains-mono-nerd-font"
