@@ -63,7 +63,7 @@ git clone https://github.com/koh-tom/dotfiles ~/dotfiles
 | 浮かせる / 並べる | SUPER+T | Option+t |
 | 並べる向き | SUPER+J | Option+/ |
 | ランチャー・メニュー | SUPER+Space | Cmd+Space (Raycast) |
-| 母艦を開く | SUPER+ALT+H | Cmd+Option+h |
+| 母艦を開く | SUPER+ALT+H | Cmd+Option+h (画面中央の小窓で選ぶ) |
 | fleet top | SUPER+ALT+M | Cmd+Option+m |
 | コピー / 貼り付け | SUPER+C / SUPER+V | Cmd+C / Cmd+V |
 | スクリーンショット | PrintScreen | Cmd+Shift+4 (範囲)、Cmd+Shift+5 (メニュー)。保存先は ~/Pictures/Screenshots |
