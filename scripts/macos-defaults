@@ -22,7 +22,7 @@ set_default NSGlobalDomain InitialKeyRepeat int 15 "リピートが始まるま�
 set_default NSGlobalDomain ApplePressAndHoldEnabled bool false "長押しでアクセント記号を出さずにリピート (nvim の hjkl)"
 set_default NSGlobalDomain NSAutomaticSpellingCorrectionEnabled bool false "勝手なスペル修正をしない"
 set_default NSGlobalDomain NSAutomaticCapitalizationEnabled bool false "文頭を勝手に大文字にしない"
-set_default NSGlobalDomain NSAutomaticQuoteSubstitutionEnabled bool false "引用符を “ ” に変えない (コードが壊れる)"
+set_default NSGlobalDomain NSAutomaticQuoteSubstitutionEnabled bool false "引用符を曲がった引用符に変えない (コードが壊れる)"
 set_default NSGlobalDomain NSAutomaticDashSubstitutionEnabled bool false "-- を — に変えない"
 set_default NSGlobalDomain NSAutomaticPeriodSubstitutionEnabled bool false "スペース 2 回でピリオドにしない"
 # 日本語入力の [¥] キーでバックスラッシュを打つ (WezTerm は keymaps.lua でも同じにしている)
