@@ -3,15 +3,17 @@
 # がここを source して同じ一覧を使う。実行用ではない (source 専用)。
 #
 #   source scripts/lib/packages.sh
-#   dotfiles_select_packages [quattro|omarchy3|tools]   # 省略時は実機から判定
+#   dotfiles_select_packages [quattro|omarchy3|macos|tools]   # 省略時は実機から判定
 #   stow -n -v "${DOTFILES_STOW_OPTS[@]}" "${DOTFILES_PACKAGES[@]}"
 
 # Omarchy 4 (Quattro) 判定: Lua 構成の bootstrap.lua があるか
 dotfiles_is_quattro() { [[ -e /usr/share/omarchy/default/hypr/bootstrap.lua ]]; }
 
-# 実機のプラットフォーム: quattro (Omarchy 4) / omarchy3 (Omarchy 3.x) / tools (Ubuntu 等)
+# 実機のプラットフォーム: quattro (Omarchy 4) / omarchy3 (Omarchy 3.x) / macos / tools (Ubuntu 等)
 dotfiles_platform() {
-  if dotfiles_is_quattro; then
+  if [[ $(uname -s) == Darwin ]]; then
+    echo macos
+  elif dotfiles_is_quattro; then
     echo quattro
   elif command -v omarchy >/dev/null 2>&1; then
     echo omarchy3
@@ -28,6 +30,8 @@ DOTFILES_OMARCHY_PACKAGES=(chrome hypr omarchy xdg-terminal)
 DOTFILES_OMARCHY3_PACKAGES=(waybar)
 # Omarchy 4 (Quattro) だけ (Hyprland Lua 構成と omarchy-shell 設定)
 DOTFILES_QUATTRO_PACKAGES=(quattro)
+# macOS だけ (AeroSpace: タイル型の窓の管理、Karabiner-Elements: キー配置)
+DOTFILES_MACOS_PACKAGES=(aerospace karabiner)
 
 # Quattro では張らないファイル (stow --ignore は末尾一致の正規表現なので / から書く)
 #   hyprland-config.conf: .conf 構成を強制する HYPRLAND_CONFIG (hypr パッケージ)
@@ -48,11 +52,14 @@ dotfiles_select_packages() {
     omarchy3)
       DOTFILES_PACKAGES=("${DOTFILES_TOOL_PACKAGES[@]}" "${DOTFILES_OMARCHY_PACKAGES[@]}" "${DOTFILES_OMARCHY3_PACKAGES[@]}")
       ;;
+    macos)
+      DOTFILES_PACKAGES=("${DOTFILES_TOOL_PACKAGES[@]}" "${DOTFILES_MACOS_PACKAGES[@]}")
+      ;;
     tools)
       DOTFILES_PACKAGES=("${DOTFILES_TOOL_PACKAGES[@]}")
       ;;
     *)
-      printf 'unknown platform: %s (quattro|omarchy3|tools)\n' "$platform" >&2
+      printf 'unknown platform: %s (quattro|omarchy3|macos|tools)\n' "$platform" >&2
       return 1
       ;;
   esac
