@@ -24,6 +24,12 @@
 config-version = 2
 
 start-at-login = true
+
+# フォーカスのある窓に細い枠線 (JankyBorders。Hyprland の枠線の代わり。もう動いていれば二重には起動しない)
+# 色は WezTerm の既定の配色 (omarchy_theme.lua の accent / color0) に合わせた
+after-startup-command = [
+    'exec-and-forget borders active_color=0xff89b4fa inactive_color=0xff45475a width=4.0'
+]
 auto-reload-config = true
 
 enable-normalization-flatten-containers = true

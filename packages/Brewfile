@@ -3,6 +3,7 @@
 # Mac は画面と入力だけで、重い処理は母艦でやるので、ここに入れるのはつなぐ道具と、スクリプトが要るものだけ。
 
 tap "nikitabobko/tap"
+tap "FelixKratz/formulae"
 
 # --- dotfiles を置く・スクリプトを動かす ---
 brew "stow"
@@ -34,6 +35,8 @@ cask "wezterm"
 cask "tailscale-app"
 # タイル型の窓の管理 (aerospace/.config/aerospace/aerospace.toml)
 cask "nikitabobko/tap/aerospace"
+# フォーカスのある窓に枠線を付ける (Hyprland の枠線の代わり。AeroSpace が起動する)
+brew "FelixKratz/formulae/borders"
 # キー配置 (karabiner/.config/karabiner/karabiner.json)
 cask "karabiner-elements"
 # ランチャー (Omarchy の SUPER+Space のメニューの代わり。Spotlight の Cmd+Space と入れ替える)
