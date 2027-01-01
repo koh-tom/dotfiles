@@ -35,6 +35,20 @@ git clone https://github.com/koh-tom/dotfiles ~/dotfiles
 | ファイアウォール | システム設定 → ネットワーク → ファイアウォール をオン |
 | 診断 | `mise run doctor` |
 
+## 入るアプリ (packages/Brewfile)
+
+| アプリ | 役目 |
+|---|---|
+| WezTerm | 端末 (Linux と同じ設定) |
+| AeroSpace + JankyBorders | タイル型の窓の管理と、フォーカスのある窓の枠線 |
+| Karabiner-Elements | キー配置 |
+| Raycast | ランチャー。クリップボードの履歴・スニペット・計算機もこれで済ませる |
+| Tailscale | 母艦・lab につなぐ。スマホからのファイルは Taildrop でも届く |
+| Antigravity IDE | 母艦に Remote-SSH でつなぐ |
+| Zotero / Skim | 論文の管理 / LaTeX の PDF (書き換わっても位置を保って読み直す) |
+| Ice | メニューバーのアイコンを畳む (ノッチの裏に隠れないように)。一度開いて、ログイン時に起動をオン |
+| LocalSend | スマホとのファイルや文字のやり取り |
+
 ## Omarchy との対応表
 
 | やりたいこと | Omarchy | Mac |
