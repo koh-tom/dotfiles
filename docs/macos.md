@@ -102,6 +102,7 @@ cat ~/.ssh/id_ed25519.pub
 | `claude-hub` | 母艦の ssh 先を 1 行 (`ユーザー@ホスト`) | `hub`、WezTerm の母艦の一覧、Cmd+Option+h |
 | `fleet.toml` | 機材の一覧 (見本: `presets/fleet.example.toml`) | `fleet` |
 | `ssh_config` | ssh の別名 (`lab`・`desktop` など) | `ssh/.ssh/config` が Include する |
+| `known_hosts` | 母艦と lab の ssh のホスト鍵 (確かめたもの) | `cat ~/.config/dotfiles/known_hosts >> ~/.ssh/known_hosts` で足す |
 
 X13 や母艦にあるものを写すのが早い。写したら `chmod 700 ~/.config/dotfiles && chmod 600 ~/.config/dotfiles/*`。
 
