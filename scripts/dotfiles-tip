@@ -25,7 +25,9 @@ case "${1:-}" in
       fzf --ansi --delimiter='\t' --with-nth=1 --prompt='tips> ' --height=80% --reverse \
         --header='Enter: キー/コマンドをクリップボードへ') || exit 0
     key=$(cut -f2 <<<"$sel")
-    if command -v wl-copy >/dev/null; then printf '%s' "$key" | wl-copy; fi
+    # Wayland は wl-copy、macOS は pbcopy
+    if command -v wl-copy >/dev/null; then printf '%s' "$key" | wl-copy
+    elif command -v pbcopy >/dev/null; then printf '%s' "$key" | pbcopy; fi
     printf 'copied: %s\n' "$key"
     ;;
   "")

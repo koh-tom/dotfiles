@@ -89,6 +89,8 @@ generate() {
 copy_cmd="cat"
 if command -v wl-copy >/dev/null 2>&1; then
   copy_cmd="wl-copy"
+elif command -v pbcopy >/dev/null 2>&1; then
+  copy_cmd="pbcopy" # macOS
 fi
 
 generate | column -ts $'\t' | fzf \
