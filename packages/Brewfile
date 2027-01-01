@@ -43,6 +43,9 @@ cask "karabiner-elements"
 cask "raycast"
 # Antigravity IDE (desktop に Remote-SSH でつなぐ)
 cask "antigravity-ide"
+# 論文の管理 (Zotero) と、LaTeX の PDF を見る (Skim: 書き換わると位置を保ったまま読み直す、SyncTeX 対応)
+cask "zotero"
+cask "skim"
 
 # --- フォント ---
 cask "font-jetbrains-mono-nerd-font"
