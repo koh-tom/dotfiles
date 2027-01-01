@@ -26,6 +26,10 @@ brew "librsvg"
 # PDF と画像を端末で見る (yazi のプレビュー、presenterm の画像、nvim の texpages の pdfinfo / pdftotext)
 brew "poppler"
 brew "chafa"
+# 既定のアプリを設定ファイルで決める (system/macos/default-apps.duti を macos-defaults が当てる)
+brew "duti"
+# 画面中央の小窓で一覧から選ぶ (Linux の rofi / dmenu の役。母艦を選ぶ scripts/hub-choose が使う)
+brew "choose-gui"
 # GitHub の CLI (gh auth login。アカウントの切り替えは git 外の ghpush)
 brew "gh"
 
@@ -49,6 +53,17 @@ cask "skim"
 # メニューバーのアイコンを畳む (M4 Air のノッチの裏に隠れて押せなくなるため)。
 # Ice は macOS 26 (Tahoe) で壊れていて開発も止まっているので、後を継いだフォークの Thaw にした
 cask "thaw"
+# 外へ出ていく通信をアプリごとに許可する (Objective-See の OSS のファイアウォール)
+cask "lulu"
+# Cmd を長押しすると、今のアプリのショートカット一覧が出る (Mac に慣れるまで)
+cask "keyclu"
+# マウスとトラックパッドのスクロールの向きを別々にする (外付けのマウスを使うとき)
+cask "linearmouse"
+# 外部モニターの明るさと音量をキーボードで変える
+cask "monitorcontrol"
+# 動画 (mpv ベース) と圧縮ファイル (.7z・.zst など)
+cask "iina"
+cask "keka"
 # スマホ (Pixel) とのファイル・文字のやり取り (KDE Connect の代わり。ファイルだけなら Tailscale の Taildrop でも送れる)
 cask "localsend"
 
