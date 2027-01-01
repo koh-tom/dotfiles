@@ -183,6 +183,20 @@ elif command -v brew >/dev/null 2>&1; then
   fi
 fi
 
+# macOS の守り (ディスクの暗号化とファイアウォール)。オンにするのはシステム設定から
+if [[ $(uname -s) == Darwin ]]; then
+  if fdesetup status 2>/dev/null | grep -q "FileVault is On"; then
+    pass "FileVault (disk encryption) is on"
+  else
+    warn "FileVault is off (System Settings → Privacy & Security → FileVault)"
+  fi
+  if /usr/libexec/ApplicationFirewall/socketfilterfw --getglobalstate 2>/dev/null | grep -qi "enabled"; then
+    pass "macOS firewall is on"
+  else
+    warn "macOS firewall is off (System Settings → Network → Firewall)"
+  fi
+fi
+
 # CLIテーマキャッシュ (無ければzsh起動時に生成されるためwarn)
 if [[ -r ${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/cli-theme.zsh ]]; then
   pass "CLI theme cache generated"
