@@ -1,0 +1,42 @@
+# macOS で Homebrew から入れるもの (scripts/bootstrap-macos が brew bundle で入れる)。
+# 開発用の CLI (nvim・lazygit・ripgrep・fzf・starship など) はここではなく mise で入れる (mise/.config/mise/config.toml)。
+# Mac は画面と入力だけで、重い処理は母艦でやるので、ここに入れるのはつなぐ道具と、スクリプトが要るものだけ。
+
+tap "nikitabobko/tap"
+
+# --- dotfiles を置く・スクリプトを動かす ---
+brew "stow"
+brew "git"
+brew "mise"
+brew "jq"
+# macOS の /bin/bash は 3.2 で、dotfiles のスクリプト (連想配列など) が動かない
+brew "bash"
+# GNU 版のコマンド (timeout・readlink -f・sed -i・date -d など)。zsh/.zshenv が BSD 版より前に置く
+brew "coreutils"
+brew "gnu-sed"
+brew "findutils"
+brew "grep"
+brew "gawk"
+brew "gnu-tar"
+# WezTerm の上のキー一覧 (cheatbar) を絵にする
+brew "librsvg"
+# GitHub の CLI (gh auth login。アカウントの切り替えは git 外の ghpush)
+brew "gh"
+
+# --- アプリ ---
+cask "wezterm"
+# Tailscale (母艦・lab につなぐ)。App Store 版でもよい (どちらか一方だけ入れる)
+cask "tailscale-app"
+# タイル型の窓の管理 (aerospace/.config/aerospace/aerospace.toml)
+cask "nikitabobko/tap/aerospace"
+# キー配置 (karabiner/.config/karabiner/karabiner.json)
+cask "karabiner-elements"
+# ランチャー (Omarchy の SUPER+Space のメニューの代わり。Spotlight の Cmd+Space と入れ替える)
+cask "raycast"
+# Antigravity IDE (desktop に Remote-SSH でつなぐ)
+cask "antigravity-ide"
+
+# --- フォント ---
+cask "font-jetbrains-mono-nerd-font"
+# 斜体だけ手書き風にする (wezterm.lua が見つかれば使う)
+cask "font-monaspace"
