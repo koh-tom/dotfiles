@@ -27,6 +27,7 @@ set_default NSGlobalDomain NSAutomaticDashSubstitutionEnabled bool false "-- を
 set_default NSGlobalDomain NSAutomaticPeriodSubstitutionEnabled bool false "スペース 2 回でピリオドにしない"
 # 日本語入力の [¥] キーでバックスラッシュを打つ (WezTerm は keymaps.lua でも同じにしている)
 set_default com.apple.inputmethod.Kotoeri JIMPrefCharacterForYenKey int 1 "¥ キーでバックスラッシュ (日本語入力)"
+set_default com.apple.inputmethod.Kotoeri JIMPrefLiveConversionKey bool false "ライブ変換を切る (打っている途中で勝手に漢字にしない)"
 
 echo "トラックパッド"
 set_default com.apple.AppleMultitouchTrackpad Clicking bool true "タップでクリック"
