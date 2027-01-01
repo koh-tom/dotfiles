@@ -60,6 +60,17 @@ shots="$HOME/Pictures/Screenshots"
 set_default com.apple.screencapture location string "$shots" "保存先を ~/Pictures/Screenshots に"
 set_default com.apple.screencapture disable-shadow bool true "窓の影を付けない"
 
+echo "既定のアプリ (system/macos/default-apps.duti: PDF は Skim、動画は IINA、圧縮ファイルは Keka)"
+duti_conf="$(cd "$(dirname "$0")/.." && pwd)/system/macos/default-apps.duti"
+if ! command -v duti >/dev/null; then
+  echo "  duti がありません (brew bundle のあとでもう一度流す)"
+elif ((dry)); then
+  grep -vE '^\s*(#|$)' "$duti_conf" | awk '{ printf "  %-10s → %s\n", $2, $1 }'
+else
+  # アプリがまだ入っていない行は duti が失敗を出すだけで、ほかの行は当たる
+  duti "$duti_conf" || echo "  (入っていないアプリの分は飛ばしました)"
+fi
+
 if ((dry)); then
   echo "(--dry-run: 何も変えていません)"
   exit 0

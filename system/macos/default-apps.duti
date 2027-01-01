@@ -1,0 +1,23 @@
+# macOS の既定のアプリ (duti の設定。scripts/macos-defaults が `duti <このファイル>` で当てる)
+# 書式: <アプリの bundle id>  <UTI か .拡張子>  <役割: all / viewer / editor>
+
+# PDF は Skim (LaTeX の PDF が書き換わっても位置を保って読み直す)
+net.sourceforge.skim-app.skim   com.adobe.pdf   all
+
+# 動画は IINA
+com.colliderli.iina   public.movie                all
+com.colliderli.iina   public.mpeg-4               all
+com.colliderli.iina   com.apple.quicktime-movie   all
+com.colliderli.iina   .mkv                        all
+com.colliderli.iina   .webm                       all
+com.colliderli.iina   .avi                        all
+
+# 圧縮ファイルは Keka
+com.aone.keka   public.zip-archive        all
+com.aone.keka   org.7-zip.7-zip-archive   all
+com.aone.keka   public.tar-archive        all
+com.aone.keka   org.gnu.gnu-zip-archive   all
+com.aone.keka   .tgz                      all
+com.aone.keka   .xz                       all
+com.aone.keka   .zst                      all
+com.aone.keka   .rar                      all
