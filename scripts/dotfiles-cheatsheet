@@ -93,7 +93,19 @@ elif command -v pbcopy >/dev/null 2>&1; then
   copy_cmd="pbcopy" # macOS
 fi
 
-generate | column -ts $'\t' | fzf \
+# タブ区切りの列を揃える。column は Linux (util-linux) と macOS (BSD) で動きが違うので awk で揃える
+# (色の ESC シーケンスは幅に数えない。最後の列は揃えない)
+align() {
+  awk -F'\t' '
+    { line[NR] = $0; n = split($0, f, "\t"); if (n > cols) cols = n
+      for (i = 1; i < n; i++) { v = f[i]; gsub(/\033\[[0-9;]*m/, "", v); if (length(v) > w[i]) w[i] = length(v) } }
+    END { for (r = 1; r <= NR; r++) {
+      n = split(line[r], f, "\t"); out = ""
+      for (i = 1; i < n; i++) { v = f[i]; gsub(/\033\[[0-9;]*m/, "", v); out = out f[i] sprintf("%*s", w[i] - length(v) + 2, "") }
+      print out f[n] } }'
+}
+
+generate | align | fzf \
   --ansi --reverse --border=rounded \
   --prompt="cheat > " \
   --header="dotfiles cheatsheet — Enter: コピー / Esc: 閉じる" \
