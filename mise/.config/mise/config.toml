@@ -64,7 +64,13 @@ AWS_PAGER = ""
 [tasks]
 # --- Maintenance ---
 # 全ツールの更新を一括実行
-update = { run = "omarchy update", description = "Update Omarchy and system packages" }
+# Omarchy は omarchy update、macOS は Homebrew (packages/Brewfile の入れ忘れも入れる)、Ubuntu は apt
+update = { run = """
+if command -v omarchy >/dev/null; then omarchy update
+elif command -v brew >/dev/null; then brew update && brew upgrade && brew bundle --file ~/dotfiles/packages/Brewfile
+elif command -v apt-get >/dev/null; then sudo apt-get update && sudo apt-get upgrade
+fi
+""", description = "Update the OS packages (Omarchy / Homebrew / apt)" }
 update-tools = { run = "mise upgrade && mise run lock", description = "Update mise tools and refresh the lockfile" }
 lock = { run = "MISE_CONFIG_DIR=~/dotfiles/mise/.config/mise mise lock --global --platform linux-x64,linux-x64-musl", description = "Refresh the mise lockfile for Omarchy" }
 doctor = { run = "cd ~/dotfiles && ./scripts/dotfiles-doctor", description = "Validate the complete dotfiles setup" }
