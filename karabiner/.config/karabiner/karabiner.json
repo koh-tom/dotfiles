@@ -1,0 +1,38 @@
+{
+    "global": {
+        "show_in_menu_bar": true
+    },
+    "profiles": [
+        {
+            "name": "dotfiles",
+            "selected": true,
+            "simple_modifications": [
+                {
+                    "from": { "key_code": "caps_lock" },
+                    "to": [{ "key_code": "left_control" }]
+                }
+            ],
+            "complex_modifications": {
+                "rules": [
+                    {
+                        "description": "左 Command を単独で押したら英数、右 Command を単独で押したらかな (押しながら他のキーなら普段の Command)",
+                        "manipulators": [
+                            {
+                                "type": "basic",
+                                "from": { "key_code": "left_command", "modifiers": { "optional": ["any"] } },
+                                "to": [{ "key_code": "left_command", "lazy": true }],
+                                "to_if_alone": [{ "key_code": "japanese_eisuu" }]
+                            },
+                            {
+                                "type": "basic",
+                                "from": { "key_code": "right_command", "modifiers": { "optional": ["any"] } },
+                                "to": [{ "key_code": "right_command", "lazy": true }],
+                                "to_if_alone": [{ "key_code": "japanese_kana" }]
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    ]
+}
