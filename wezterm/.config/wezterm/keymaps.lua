@@ -355,6 +355,14 @@ local key_tables = {
   },
 }
 
+-- macOS: Cmd+T (新しいタブ)・Cmd+W (タブを閉じる)・Cmd+1〜9・Cmd+C/V は WezTerm の既定のまま使う
+-- (Hyprland が無いので SUPER = Cmd を取られない)。
+-- JIS 配列の Mac の [¥] キーは ¥ を送るので、端末ではバックスラッシュにする (¥ は Option+[¥])
+if require("modules.platform").is_mac then
+  table.insert(keys, { key = "¥", action = act.SendString("\\") })
+  table.insert(keys, { key = "¥", mods = "ALT", action = act.SendString("¥") })
+end
+
 function module.apply_to_config(config)
   config.disable_default_key_bindings = false
   config.leader = leader
