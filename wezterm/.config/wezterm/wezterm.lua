@@ -12,8 +12,11 @@ local config = {}
 -- 設定変更を自動リロード
 config.automatically_reload_config = true
 
+local platform = require("modules.platform")
+
 -- Omarchyの現在フォントを使用し、取得できない場合はNerd Fontへフォールバック
-config.font_size = 12.0
+-- macOS は 72dpi 基準で同じ数字でも小さく見えるので大きめにする (Linux は 96dpi 基準)
+config.font_size = platform.is_mac and 14.0 or 12.0
 -- 外部コマンドの結果は modules/memo で覚える (この設定は nvim を開く・閉じるたびに読み直されるため)。
 -- フォントは fontconfig が正本なので、fonts.conf の中身が変わったら (omarchy font set) 調べ直す
 local memo = require("modules.memo")
@@ -26,14 +29,24 @@ local font_name = memo.get("font", function()
 	end
 	return "JetBrainsMono Nerd Font"
 end, { stamp = fonts_stamp })
--- 日本語は Noto Sans CJK JP を明示する (書かないと新しく開いた窓で日本語フォントの検索に数秒かかり、その間は □ になる)
-config.font = wezterm.font_with_fallback({ font_name, "JetBrainsMono Nerd Font", "Noto Sans CJK JP" })
+-- 日本語は Noto Sans CJK JP を明示する (書かないと新しく開いた窓で日本語フォントの検索に数秒かかり、その間は □ になる)。
+-- macOS は最初から入っているヒラギノを使う
+config.font = wezterm.font_with_fallback({
+	font_name,
+	"JetBrainsMono Nerd Font",
+	platform.is_mac and "Hiragino Sans" or "Noto Sans CJK JP",
+})
 
 -- 斜体 (コメント等) だけ手書き風の Monaspace Radon にする。未インストールなら通常の斜体のまま
--- (pacman -S otf-monaspace)。require内ではrun_child_processが使えないのでここで判定する
+-- (pacman -S otf-monaspace / brew install --cask font-monaspace)。require内ではrun_child_processが使えないのでここで判定する
 local has_radon = memo.get("radon", function()
-	local ok, out = wezterm.run_child_process({ "fc-list", "Monaspace Radon" })
-	return ok and out:match("%S") ~= nil
+	if platform.is_mac then
+		-- macOS には fc-list が無いことがある。Homebrew の cask はフォントを ~/Library/Fonts に置く
+		return #wezterm.glob(wezterm.home_dir .. "/Library/Fonts/MonaspaceRadon*") > 0
+			or #wezterm.glob("/Library/Fonts/MonaspaceRadon*") > 0
+	end
+	local called, ok, out = pcall(wezterm.run_child_process, { "fc-list", "Monaspace Radon" })
+	return called and ok and out:match("%S") ~= nil
 end, { stamp = fonts_stamp })
 if has_radon then
 	config.font_rules = {
@@ -71,6 +84,17 @@ local wez_build_date = tonumber(wezterm.version:match("^(%d+)")) or 0
 config.enable_wayland = wez_build_date > 20240203
 config.use_ime = true
 
+-- macOS: タイトルバーを消してタブの列だけにする (Omarchy と同じ見た目)。端の数ピクセルで大きさは変えられる。
+-- 半透明の背景はぼかす。フルスクリーンは macOS の別の画面 (Space) を作らず、その場で広げる (AeroSpace と相性がいい)。
+-- 左の Option は Alt として端末に送り (zsh の Alt+b/f、Alt+←/→ のタブ移動)、右の Option は記号の入力に残す
+if platform.is_mac then
+	config.window_decorations = "RESIZE"
+	config.macos_window_background_blur = 20
+	config.native_macos_fullscreen_mode = false
+	config.send_composed_key_when_left_alt_is_pressed = false
+	config.send_composed_key_when_right_alt_is_pressed = true
+end
+
 -- 透明度 (設定モードで後で可変にするがデフォルトは0.9前後を目標)
 -- 非フォーカス時の透過度
 config.window_background_opacity = 0.82 -- 実際は modules/opacity.lua (背景レイヤー) が決める
@@ -82,15 +106,14 @@ config.status_update_interval = 1500
 -- $PATH 同期 (mise shims + local bin) — ベストプラクティス構成
 -- =============================================================================
 local home = wezterm.home_dir
+-- macOS だけ Homebrew も (platform.extra_path。Linux では空なので何も足さない。空の要素は「今のフォルダ」になるので入れない)
+local path_dirs = { home .. "/.local/share/mise/shims", home .. "/.local/bin" }
+for _, dir in ipairs(platform.extra_path) do table.insert(path_dirs, dir) end
+for _, dir in ipairs({ "/usr/local/bin", "/usr/bin", "/bin", os.getenv("PATH") }) do
+	if dir and dir ~= "" then table.insert(path_dirs, dir) end
+end
 config.set_environment_variables = {
-	PATH = table.concat({
-		home .. "/.local/share/mise/shims",
-		home .. "/.local/bin",
-		"/usr/local/bin",
-		"/usr/bin",
-		"/bin",
-		os.getenv("PATH") or "",
-	}, ":"),
+	PATH = table.concat(path_dirs, ":"),
 }
 
 -- =============================================================================
@@ -129,7 +152,7 @@ require("modules.claude_session").apply_to_config(config)
 require("modules.project_cockpit").apply_to_config(config)
 local function has_command(name)
 	return memo.get("cmd:" .. name, function()
-		return (wezterm.run_child_process({ "sh", "-lc", "command -v " .. wezterm.shell_quote_arg(name) }))
+		return (wezterm.run_child_process(require("modules.platform").argv({ "sh", "-lc", "command -v " .. wezterm.shell_quote_arg(name) })))
 	end, { ttl = 3600 })
 end
 
