@@ -6,7 +6,7 @@ local module = {}
 local function get_aws_profiles()
   local profiles = {}
   -- CLI経由
-  local handle = io.popen("aws configure list-profiles 2>/dev/null")
+  local handle = io.popen(require("modules.platform").sh("aws configure list-profiles 2>/dev/null"))
   if handle then
     for line in handle:read("*a"):gmatch("[^\r\n]+") do table.insert(profiles, line) end
     handle:close()

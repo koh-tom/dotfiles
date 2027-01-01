@@ -7,7 +7,8 @@ local act = wezterm.action
 local module = {}
 
 local function tailscale_peers_now()
-  local p = io.popen("tailscale status --json 2>/dev/null")
+  local platform = require("modules.platform")
+  local p = io.popen(wezterm.shell_quote_arg(platform.tailscale) .. " status --json 2>/dev/null")
   if not p then return {} end
   local out = p:read("a")
   p:close()

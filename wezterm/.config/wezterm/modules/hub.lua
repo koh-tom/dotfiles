@@ -23,7 +23,8 @@ local function spawn(window, pane, args)
 end
 
 local function choose(window, pane)
-  local ok, out, err = wezterm.run_child_process({ "timeout", "10", SCRIPT, "menu" })
+  -- timeout は macOS では Homebrew の coreutils の GNU 版 (platform.argv が ~/.zshenv を読ませて PATH に入れる)
+  local ok, out, err = wezterm.run_child_process(require("modules.platform").argv({ "timeout", "10", SCRIPT, "menu" }))
   if not ok then
     local msg = (err or ""):match("[^\n]+") or "つなげませんでした"
     window:toast_notification("母艦", msg, nil, 5000)

@@ -247,7 +247,7 @@ local function svg_to_png(svg, width, cell_h)
   out:write(svg)
   out:close()
 
-  if not os.execute("rsvg-convert -o " .. wezterm.shell_quote_arg(png) .. " " .. wezterm.shell_quote_arg(svg_path)) then
+  if not os.execute(require("modules.platform").sh("rsvg-convert -o ") .. wezterm.shell_quote_arg(png) .. " " .. wezterm.shell_quote_arg(svg_path)) then
     wezterm.log_warn("cheatbar: rsvg-convert failed")
     return nil
   end

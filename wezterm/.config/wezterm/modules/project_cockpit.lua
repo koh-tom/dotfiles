@@ -52,7 +52,7 @@ end
 
 local function project_choices()
   -- zoxide が無い機械では run_child_process がエラーで止まるので pcall で包む
-  local called, ok, stdout = pcall(wezterm.run_child_process, { "zoxide", "query", "-l" })
+  local called, ok, stdout = pcall(wezterm.run_child_process, require("modules.platform").argv({ "zoxide", "query", "-l" }))
   ok = called and ok
   if not ok then return {} end
 
