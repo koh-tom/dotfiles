@@ -72,7 +72,7 @@ elif command -v apt-get >/dev/null; then sudo apt-get update && sudo apt-get upg
 fi
 """, description = "Update the OS packages (Omarchy / Homebrew / apt)" }
 update-tools = { run = "mise upgrade && mise run lock", description = "Update mise tools and refresh the lockfile" }
-lock = { run = "MISE_CONFIG_DIR=~/dotfiles/mise/.config/mise mise lock --global --platform linux-x64,linux-x64-musl", description = "Refresh the mise lockfile for Omarchy" }
+lock = { run = "MISE_CONFIG_DIR=~/dotfiles/mise/.config/mise mise lock --global --platform linux-x64,linux-x64-musl,macos-arm64", description = "Refresh the mise lockfile (Linux and Apple Silicon Mac)" }
 doctor = { run = "cd ~/dotfiles && ./scripts/dotfiles-doctor", description = "Validate the complete dotfiles setup" }
 parity = { run = "cd ~/dotfiles && ./tests/quattro-parity/run", description = "Check the Omarchy 4 (Quattro) port against the 3.x baseline" }
 apply = { run = "cd ~/dotfiles && ./scripts/apply-dotfiles", description = "Reapply all Stow packages" }
