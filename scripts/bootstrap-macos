@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# 新しい Mac (Apple Silicon) に、この dotfiles を入れる。何度流してもよい。
+#   git clone https://github.com/koh-tom/dotfiles ~/dotfiles && ~/dotfiles/scripts/bootstrap-macos
+#
+# 入れるもの: Homebrew と packages/Brewfile (WezTerm・Tailscale・AeroSpace・Karabiner-Elements・Raycast・
+# Antigravity IDE・フォント・GNU 版のコマンド)、ツール群の設定 (zsh・git・ssh・wezterm・nvim など) と
+# aerospace・karabiner の stow、mise のツール。Hyprland・Omarchy の設定は入れない。
+#
+# 初回は Homebrew の bash がまだ無く macOS の bash 3.2 で動くので、連想配列・mapfile・空の配列は使わない。
+set -euo pipefail
+
+ROOT="${DOTFILES_ROOT:-$HOME/dotfiles}"
+stamp=$(date +%s)
+
+step() { printf '\n\033[1;35m==> %s\033[0m\n' "$1"; }
+
+if [[ $(uname -s) != Darwin ]]; then
+  echo "macOS 専用です (Omarchy は bootstrap-omarchy、Ubuntu は bootstrap-ubuntu)" >&2
+  exit 1
+fi
+
+step "Xcode Command Line Tools (git・コンパイラ。Homebrew が使う)"
+if ! xcode-select -p >/dev/null 2>&1; then
+  xcode-select --install || true
+  echo "出てきた窓でインストールを済ませてから、もう一度このスクリプトを流してください。"
+  exit 1
+fi
+echo "入っています"
+
+step "Homebrew"
+if [[ ! -x /opt/homebrew/bin/brew ]]; then
+  # 公式のインストーラ (途中で Mac のパスワードを聞かれる)
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+fi
+eval "$(/opt/homebrew/bin/brew shellenv)"
+brew --version | head -1
+
+step "Brewfile のアプリとコマンド"
+brew bundle --file "$ROOT/packages/Brewfile"
+
+step "今ある設定ファイルを退避 (dotfiles のリンクに置き換えるもの)"
+backup() {
+  local path=$1
+  if [[ -e $path && ! -L $path ]]; then
+    mv "$path" "$path.bak.$stamp"
+    printf '退避: %s → %s.bak.%s\n' "$path" "$path" "$stamp"
+  fi
+}
+backup "$HOME/.zshenv"
+backup "$HOME/.config/git/config"
+backup "$HOME/.config/starship.toml"
+backup "$HOME/.config/fastfetch/config.jsonc"
+backup "$HOME/.ssh/config"
+backup "$HOME/.config/nvim/lua/plugins/koh.lua"
+backup "$HOME/.config/wezterm"
+backup "$HOME/.config/aerospace"
+backup "$HOME/.aerospace.toml"
+# Karabiner-Elements は一度開くと自分の設定フォルダを作る。フォルダごと dotfiles のリンクにするので退避する
+backup "$HOME/.config/karabiner"
+
+step "dotfiles を stow で配置"
+# Homebrew の bash・GNU 版のコマンドで動かす (PATH の前に置く)
+export PATH="/opt/homebrew/opt/coreutils/libexec/gnubin:/opt/homebrew/bin:$PATH"
+"$ROOT/scripts/apply-dotfiles"
+
+step "mise のツール (nvim・lazygit・ripgrep・fzf・starship など)"
+export PATH="$HOME/.local/share/mise/shims:$PATH"
+(cd "$HOME" && mise install)
+
+step "macOS の設定 (キーリピート・Finder・Dock・トラックパッドなど)"
+"$ROOT/scripts/macos-defaults" --dry-run
+printf 'この設定にしますか? [y/N] '
+read -r answer
+if [[ $answer == [yY]* ]]; then
+  "$ROOT/scripts/macos-defaults"
+else
+  echo "飛ばしました (あとで ./scripts/macos-defaults で変えられます)"
+fi
+
+cat <<'EOF'
+
+完了。ここからは手で行います (docs/macos.md に詳しく書いてあります):
+  1. WezTerm を開き直す (新しい zsh の設定が読まれる)
+  2. AeroSpace・Karabiner-Elements・Raycast を一度開き、アクセシビリティ・入力監視の許可を出す
+     Karabiner-Elements はキーボードの種類 (JIS か US か) を聞いてくるので答える
+  3. Raycast を Cmd+Space にする: システム設定 → キーボード → キーボードショートカット → Spotlight のチェックを外す
+  4. Tailscale を開いてログインする
+  5. ssh の鍵を作って母艦と GitHub に登録する:
+       ssh-keygen -t ed25519 -C "<この Mac の名前>"
+       ssh-add --apple-use-keychain ~/.ssh/id_ed25519
+  6. 機材の名前など git 外の設定を ~/.config/dotfiles/ に置く (docs/macos.md の「git 外の設定」)
+  7. gh auth login
+  8. 診断: mise run doctor
+EOF
