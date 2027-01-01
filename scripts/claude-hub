@@ -13,6 +13,7 @@
 #   claude-hub ls           母艦で動いている Claude (tmux のウィンドウ) の一覧
 #   claude-hub repos        母艦にある git リポジトリの一覧
 #   claude-hub menu         WezTerm の選択画面用 (窓とリポジトリを TSV で)
+#   claude-hub choices      選べるものを「操作<TAB>見出し」で (macOS の小窓の選択 scripts/hub-choose 用)
 #   claude-hub setup        母艦の準備 (tmux・設定・自動起動・Remote Control)。何度実行してもよい
 #   claude-hub adopt <フォルダ|git の URL> [母艦での名前]
 #                           プロジェクトを母艦に載せる。手元のフォルダなら未コミットの変更ごと母艦の ~/<名前> に
@@ -196,17 +197,18 @@ menu() {
     $MENU_REPOS_CMD"
 }
 
-# 一覧から選ぶ (端末だけで完結。WezTerm の LEADER+Shift+h と同じ中身)
-pick() {
+# 選べるものの一覧: 1 行に「操作<TAB>見出し」。操作は attach / open <n> / cont <場所> / new <場所>。
+# 端末の選択 (pick) と、macOS の小窓の選択 (scripts/hub-choose) が同じ一覧を使う
+choices() {
   local out
-  out=$(menu) || { echo "母艦につなげませんでした ($host)" >&2; exit 1; }
-  local -a labels=("󰚩  母艦全体 (すべての窓を行き来する)") actions=("attach")
+  out=$(menu) || { echo "母艦につなげませんでした ($host)" >&2; return 1; }
+  printf 'attach\t%s\n' "󰚩  母艦全体 (すべての窓を行き来する)"
   local -A opened=()
   local kind a b c
   while IFS=$'\t' read -r kind a b c; do
     [[ $kind == open ]] || continue
     opened[$c]=1
-    labels+=("●  $a  $b   $c"); actions+=("open $a")
+    printf 'open %s\t●  %s  %s   %s\n' "$a" "$a" "$b" "$c"
   done <<<"$out"
   # 同じ会話を2つで動かさないよう、窓が開いている場所の ↻ ＋ は出さない。母艦自身の ~/dotfiles (母艦の設定) も出さない
   local want
@@ -215,12 +217,23 @@ pick() {
       # shellcheck disable=SC2088  # ~/dotfiles は母艦から届く文字列そのもの (展開しない)
       [[ $kind == "$want" && -z ${opened[$a]:-} && $a != "~/dotfiles" ]] || continue
       if [[ $want == cont ]]; then
-        labels+=("↻  $a  の前回の会話の続き"); actions+=("cont $a")
+        printf 'cont %s\t↻  %s  の前回の会話の続き\n' "$a" "$a"
       else
-        labels+=("＋  $a  で新しい Claude"); actions+=("new $a")
+        printf 'new %s\t＋  %s  で新しい Claude\n' "$a" "$a"
       fi
     done <<<"$out"
   done
+}
+
+# 一覧から選ぶ (端末だけで完結。WezTerm の LEADER+Shift+h と同じ中身)
+pick() {
+  local list
+  list=$(choices) || exit 1
+  local -a labels=() actions=()
+  local action label
+  while IFS=$'\t' read -r action label; do
+    actions+=("$action"); labels+=("$label")
+  done <<<"$list"
 
   local i choice=""
   if [[ -z ${HUB_NO_FZF:-} ]] && command -v fzf >/dev/null; then  # HUB_NO_FZF=1 で番号の選択にする
@@ -406,6 +419,7 @@ case ${1:-} in
   pick) pick ;;
   new) shift; new_claude "$@" ;;
   open) shift; open_window "$@" ;;
+  choices) choices ;;
   ls | list) list ;;
   repos) repos ;;
   menu) menu ;;
