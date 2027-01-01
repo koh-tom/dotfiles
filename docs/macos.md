@@ -31,6 +31,8 @@ git clone https://github.com/koh-tom/dotfiles ~/dotfiles
 | ssh の鍵 | 下の「ssh の鍵」 |
 | git 外の設定 | 下の「git 外の設定」 |
 | GitHub | `gh auth login` |
+| ディスクの暗号化 | システム設定 → プライバシーとセキュリティ → FileVault をオン (Omarchy の LUKS にあたる)。復旧キーは手元に控える |
+| ファイアウォール | システム設定 → ネットワーク → ファイアウォール をオン |
 | 診断 | `mise run doctor` |
 
 ## Omarchy との対応表

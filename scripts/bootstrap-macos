@@ -90,5 +90,7 @@ cat <<'EOF'
        ssh-add --apple-use-keychain ~/.ssh/id_ed25519
   6. 機材の名前など git 外の設定を ~/.config/dotfiles/ に置く (docs/macos.md の「git 外の設定」)
   7. gh auth login
-  8. 診断: mise run doctor
+  8. 守り: システム設定 → プライバシーとセキュリティ → FileVault (ディスクの暗号化) をオンにし、
+     復旧キーは手元に控える。システム設定 → ネットワーク → ファイアウォール もオンにする
+  9. 診断: mise run doctor
 EOF
