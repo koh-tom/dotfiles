@@ -6,6 +6,10 @@ ROOT="${DOTFILES_ROOT:-$HOME/dotfiles}"
 
 # zsh を通らずに (フックやタイマーから) 呼ばれても mise や ~/.local/bin のコマンドが見えるように
 export PATH="$HOME/.local/share/mise/shims:$HOME/.local/bin:$PATH"
+# macOS: Homebrew と GNU 版のコマンド (timeout など) も (zsh なら .zshenv が入れるが、zsh の外から呼ばれたとき用)
+if [[ $(uname -s) == Darwin ]]; then
+  export PATH="/opt/homebrew/opt/coreutils/libexec/gnubin:/opt/homebrew/bin:/opt/homebrew/sbin:$PATH"
+fi
 failures=0
 warnings=0
 
@@ -186,8 +190,14 @@ else
   warn "CLI theme cache missing (generated on next shell start)"
 fi
 
-required_commands=(wezterm zsh mise stow starship fastfetch zoxide nvim lazygit yazi claude czg)
+required_commands=(wezterm zsh mise stow starship fastfetch zoxide nvim lazygit yazi czg)
 is_arch_omarchy && required_commands+=(omarchy)
+# Claude は母艦で動かすので、Mac (画面と入力だけ) には無くてもよい
+if [[ $(uname -s) == Darwin ]]; then
+  command -v claude >/dev/null 2>&1 && pass "Optional command: claude" || pass "claude not installed (runs on the hub)"
+else
+  required_commands+=(claude)
+fi
 for command_name in "${required_commands[@]}"; do
   if command -v "$command_name" >/dev/null 2>&1; then
     pass "Command: $command_name"
