@@ -298,7 +298,10 @@ function module.apply_to_config(config)
     end)
   end
 
-  wezterm.on("gui-startup", function()
+  wezterm.on("gui-startup", function(cmd)
+    -- `wezterm start -- <コマンド>` のように開くものを指定して起動したときは、その窓のために起動したので
+    -- 復元しない (復元すると最初のタブ = 指定したコマンドを閉じてしまう)。自動保存もしない (前のセッションを上書きする)
+    if cmd and cmd.args and #cmd.args > 0 then return end
     wezterm.time.call_after(0.05, function()
       restore_session()
     end)
