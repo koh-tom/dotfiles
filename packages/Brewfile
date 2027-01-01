@@ -46,8 +46,9 @@ cask "antigravity-ide"
 # 論文の管理 (Zotero) と、LaTeX の PDF を見る (Skim: 書き換わると位置を保ったまま読み直す、SyncTeX 対応)
 cask "zotero"
 cask "skim"
-# メニューバーのアイコンを畳む (M4 Air のノッチの裏に隠れて押せなくなるため)
-cask "jordanbaird-ice"
+# メニューバーのアイコンを畳む (M4 Air のノッチの裏に隠れて押せなくなるため)。
+# Ice は macOS 26 (Tahoe) で壊れていて開発も止まっているので、後を継いだフォークの Thaw にした
+cask "thaw"
 # スマホ (Pixel) とのファイル・文字のやり取り (KDE Connect の代わり。ファイルだけなら Tailscale の Taildrop でも送れる)
 cask "localsend"
 

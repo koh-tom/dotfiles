@@ -46,7 +46,7 @@ git clone https://github.com/koh-tom/dotfiles ~/dotfiles
 | Tailscale | 母艦・lab につなぐ。スマホからのファイルは Taildrop でも届く |
 | Antigravity IDE | 母艦に Remote-SSH でつなぐ |
 | Zotero / Skim | 論文の管理 / LaTeX の PDF (書き換わっても位置を保って読み直す) |
-| Ice | メニューバーのアイコンを畳む (ノッチの裏に隠れないように)。一度開いて、ログイン時に起動をオン |
+| Thaw | メニューバーのアイコンを畳む (ノッチの裏に隠れないように。Ice の後継)。一度開いて、ログイン時に起動をオン |
 | LocalSend | スマホとのファイルや文字のやり取り |
 
 ## Omarchy との対応表
