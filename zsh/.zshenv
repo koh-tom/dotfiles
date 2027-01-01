@@ -50,6 +50,13 @@ if [[ $OSTYPE == darwin* ]]; then
   fi
 fi
 
+# ロケール: Linux は C.UTF-8 (どの機械にもある)。macOS で確実にあるのは en_US.UTF-8
+if [[ $OSTYPE == darwin* ]]; then
+  export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
+else
+  export LANG=C.UTF-8 LC_ALL=C.UTF-8
+fi
+
 # Path (入れ子のシェルで同じディレクトリが何度も先頭に足されないよう重複を除く)
 typeset -U path PATH
 export PATH=$HOME/.local/bin:$PATH
