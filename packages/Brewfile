@@ -46,6 +46,8 @@ cask "antigravity-ide"
 # 論文の管理 (Zotero) と、LaTeX の PDF を見る (Skim: 書き換わると位置を保ったまま読み直す、SyncTeX 対応)
 cask "zotero"
 cask "skim"
+# メニューバーのアイコンを畳む (M4 Air のノッチの裏に隠れて押せなくなるため)
+cask "jordanbaird-ice"
 
 # --- フォント ---
 cask "font-jetbrains-mono-nerd-font"
