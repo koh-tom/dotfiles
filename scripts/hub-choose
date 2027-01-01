@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# macOS: 母艦の Claude を画面中央の小窓 (choose-gui) で選んで、WezTerm の新しい窓で開く。
+# AeroSpace の Cmd+Option+h (aerospace/.config/aerospace/aerospace.toml)。端末を開いて fzf を挟まずに選べる。
+#   ● 動いている Claude → その窓だけ / ↻ 前回の会話の続き / ＋ 新しい Claude / 󰚩 母艦全体
+# 一覧は claude-hub choices (端末の選択 claude-hub と同じもの)。choose-gui が無ければ、端末の選択を開く。
+set -euo pipefail
+
+HUB="$HOME/dotfiles/scripts/claude-hub"
+
+# WezTerm の新しい窓で開く。動いている WezTerm があれば窓を足し (Dock に 2 つ並ばない)、
+# 無ければ一時の窓として起動する (WEZTERM_DROPDOWN: セッションの自動復元・保存をしない)
+open_in_wezterm() {
+  wezterm cli spawn --new-window -- "$@" >/dev/null 2>&1 ||
+    WEZTERM_DROPDOWN=1 wezterm start --always-new-process -- "$@" >/dev/null 2>&1 &
+}
+
+notify() {
+  osascript -e "display notification \"$1\" with title \"母艦\"" 2>/dev/null || true
+}
+
+if ! command -v choose >/dev/null; then
+  open_in_wezterm "$HUB"
+  exit 0
+fi
+
+list=$("$HUB" choices 2>/dev/null) || {
+  notify "母艦につなげませんでした (Tailscale と ~/.config/dotfiles/claude-hub を確かめる)"
+  exit 1
+}
+
+# -i: 選んだ行の番号 (0 から) を返す。色は WezTerm の既定の配色の accent (omarchy_theme.lua) に合わせた
+index=$(cut -f2 <<<"$list" |
+  choose -i -p "母艦" -f "JetBrainsMono Nerd Font" -s 15 -w 45 -n 14 -c 89B4FA) || exit 0
+[[ $index =~ ^[0-9]+$ ]] || exit 0
+
+action=$(sed -n "$((index + 1))p" <<<"$list" | cut -f1)
+case $action in
+  attach) open_in_wezterm "$HUB" attach ;;
+  "open "*) open_in_wezterm "$HUB" open "${action#open }" ;;
+  "cont "*) open_in_wezterm "$HUB" new "${action#cont }" --continue ;;
+  "new "*) open_in_wezterm "$HUB" new "${action#new }" ;;
+  *) exit 0 ;;
+esac
