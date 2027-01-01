@@ -34,6 +34,22 @@ fi
 # ZDOTDIR
 export ZDOTDIR=$XDG_CONFIG_HOME/zsh
 
+# macOS: 上の no_global_rcs で /etc/zprofile (path_helper が /etc/paths を PATH に入れる) を飛ばすので、
+# ここで path_helper を呼び、Homebrew (/opt/homebrew) を足す。
+# さらに Homebrew の GNU 版 (coreutils の timeout・readlink -f・date -d、sed -i、find、grep、awk、tar) を
+# BSD 版より前に置き、dotfiles のスクリプトを Linux と同じ動きにする (brew install coreutils gnu-sed ...)
+if [[ $OSTYPE == darwin* ]]; then
+  [[ -x /usr/libexec/path_helper ]] && eval "$(/usr/libexec/path_helper -s)"
+  if [[ -x /opt/homebrew/bin/brew ]]; then
+    export HOMEBREW_PREFIX=/opt/homebrew HOMEBREW_CELLAR=/opt/homebrew/Cellar HOMEBREW_REPOSITORY=/opt/homebrew
+    path=(/opt/homebrew/bin /opt/homebrew/sbin $path)
+    for _gnu in coreutils gnu-sed findutils grep gawk gnu-tar; do
+      [[ -d $HOMEBREW_PREFIX/opt/$_gnu/libexec/gnubin ]] && path=($HOMEBREW_PREFIX/opt/$_gnu/libexec/gnubin $path)
+    done
+    unset _gnu
+  fi
+fi
+
 # Path (入れ子のシェルで同じディレクトリが何度も先頭に足されないよう重複を除く)
 typeset -U path PATH
 export PATH=$HOME/.local/bin:$PATH
