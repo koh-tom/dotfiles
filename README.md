@@ -36,6 +36,8 @@ Omarchyを母艦にした、ターミナル中心の個人用dotfilesです。GN
 | `xdg-terminal` | WezTermを既定端末にする設定 | Omarchy |
 | `quattro` | Hyprland Lua構成、omarchy-shell設定 (`shell.json`)、メニュー拡張 (`omarchy-menu.jsonc`)、shellプラグイン | Omarchy 4 (Quattro) のみ |
 | `waybar` | ピル型上部バー (Claudeセッション数、dotfilesドリフト、Spurs次戦付き) | Omarchy 3.x のみ (Quattroのバーはomarchy-shell) |
+| `aerospace` | AeroSpace (タイル型の窓の管理。Option を SUPER の代わりに) | macOS のみ |
+| `karabiner` | Karabiner-Elements (CapsLock → Control、Command 単独で英数/かな) | macOS のみ |
 
 ## Omarchyでの初回セットアップ
 
@@ -71,6 +73,17 @@ cheat                    # 全キーバインド/スニペット/タスクのfzf
 ```
 
 Omarchyメニューの `Setup → Config → Dotfiles` からも、編集、Lazygit、Doctor、再適用、Spurs Modeへアクセスできます。
+
+## macOS (Apple Silicon) でのセットアップ
+
+Mac も画面と入力だけに使う前提で、ツール群 (WezTerm・zsh・mise・git・ssh・nvim層) に、AeroSpace (タイル型の窓の管理) と Karabiner-Elements (キー配置) を足して配置します。Homebrew で入れるものは `packages/Brewfile` です。
+
+```bash
+git clone <repository-url> ~/dotfiles
+~/dotfiles/scripts/bootstrap-macos
+```
+
+Omarchy とのキーの対応表、初めての Mac で戸惑うところ、手で行う残りの手順は [docs/macos.md](docs/macos.md) にあります。
 
 ## Ubuntu / Debianでの移植セットアップ
 
