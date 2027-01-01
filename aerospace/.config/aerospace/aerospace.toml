@@ -1,0 +1,134 @@
+# AeroSpace (macOS のタイル型ウィンドウ管理): Omarchy の Hyprland と同じ感覚で窓を並べる。
+# 入れ方: brew install --cask nikitabobko/tap/aerospace (packages/Brewfile)。初回だけアクセシビリティの許可が要る
+#
+# 修飾キー: Hyprland の SUPER の代わりに Option (alt)。
+#   Cmd は macOS とアプリのショートカット (Cmd+C/V/T/W/Q) で埋まっているので使わない。
+#   ただし母艦と fleet は Hyprland と同じ位置 (SUPER+ALT → Cmd+Option) にした。
+#   Option+←/→ は WezTerm のタブ移動 (母艦のタブでは母艦の窓の移動) に使うので、ここでは取らない。
+#
+#   Option+1〜9          ワークスペースへ        (Hyprland: SUPER+1〜9)
+#   Option+Shift+1〜9    窓をワークスペースへ送る (SUPER+SHIFT+1〜9)
+#   Option+h/j/k/l       隣の窓へ                (SUPER+矢印)
+#   Option+Shift+h/j/k/l 窓を動かす
+#   Option+Enter         WezTerm の新しい窓      (SUPER+Enter)
+#   Option+w             窓を閉じる              (SUPER+W)
+#   Option+f             全画面                  (SUPER+F)
+#   Option+t             浮かせる / 並べるの切り替え (SUPER+T)
+#   Option+/             並べる向きの切り替え     (SUPER+J)
+#   Option+- / =         大きさを変える
+#   Option+Tab           直前のワークスペースへ
+#   Cmd+Option+h         母艦 (claude-hub) を開く (SUPER+ALT+H)
+#   Cmd+Option+m         fleet top              (SUPER+ALT+M)
+#   Option+Shift+;       サービスモード (Esc: 設定の読み直し、r: 並びのリセット、f: 浮かせる)
+
+config-version = 2
+
+start-at-login = true
+auto-reload-config = true
+
+enable-normalization-flatten-containers = true
+enable-normalization-opposite-orientation-for-nested-containers = true
+
+accordion-padding = 30
+default-root-container-layout = 'tiles'
+default-root-container-orientation = 'auto'
+
+# 画面を移ったらマウスもその画面へ
+on-focused-monitor-changed = ['move-mouse monitor-lazy-center']
+# Cmd+H で隠した窓が見えない場所に残らないよう、隠したらすぐ戻す (タイル型では隠す意味が無い)
+automatically-unhide-macos-hidden-apps = true
+
+persistent-workspaces = ["1", "2", "3", "4", "5", "6", "7", "8", "9"]
+
+key-mapping.preset = 'qwerty'
+
+# 窓の隙間 (Omarchy と同じくらい)
+gaps.inner.horizontal = 8
+gaps.inner.vertical = 8
+gaps.outer.left = 8
+gaps.outer.bottom = 8
+gaps.outer.top = 8
+gaps.outer.right = 8
+
+# macOS のアプリは PATH に Homebrew が入っていないので足す (下のコマンドはさらに zsh を挟み ~/.zshenv で mise なども入れる)
+exec.inherit-env-vars = true
+exec.env-vars = { PATH = '/opt/homebrew/bin:/opt/homebrew/sbin:${PATH}' }
+
+[mode.main.binding]
+# 端末: 動いている WezTerm に新しい窓を開く。まだ起動していなければ起動する
+alt-enter = '''exec-and-forget /bin/zsh -c 'wezterm cli spawn --new-window >/dev/null 2>&1 || open -a WezTerm' '''
+# 母艦 (scripts/claude-hub) と fleet top (scripts/fleet)
+cmd-alt-h = '''exec-and-forget /bin/zsh -c 'wezterm start --always-new-process -- "$HOME/dotfiles/scripts/claude-hub"' '''
+cmd-alt-m = '''exec-and-forget /bin/zsh -c 'WEZTERM_DROPDOWN=1 WEZTERM_OPAQUE=1 wezterm --config font_size=13.0 start --always-new-process --class fleet-top -- "$HOME/dotfiles/scripts/fleet" top' '''
+
+alt-w = 'close'
+alt-f = 'fullscreen'
+alt-t = 'layout floating tiling'
+alt-slash = 'layout tiles horizontal vertical'
+alt-comma = 'layout accordion horizontal vertical'
+
+alt-h = 'focus left'
+alt-j = 'focus down'
+alt-k = 'focus up'
+alt-l = 'focus right'
+
+alt-shift-h = 'move left'
+alt-shift-j = 'move down'
+alt-shift-k = 'move up'
+alt-shift-l = 'move right'
+
+alt-minus = 'resize smart -50'
+alt-equal = 'resize smart +50'
+
+alt-1 = 'workspace 1'
+alt-2 = 'workspace 2'
+alt-3 = 'workspace 3'
+alt-4 = 'workspace 4'
+alt-5 = 'workspace 5'
+alt-6 = 'workspace 6'
+alt-7 = 'workspace 7'
+alt-8 = 'workspace 8'
+alt-9 = 'workspace 9'
+
+alt-shift-1 = 'move-node-to-workspace 1'
+alt-shift-2 = 'move-node-to-workspace 2'
+alt-shift-3 = 'move-node-to-workspace 3'
+alt-shift-4 = 'move-node-to-workspace 4'
+alt-shift-5 = 'move-node-to-workspace 5'
+alt-shift-6 = 'move-node-to-workspace 6'
+alt-shift-7 = 'move-node-to-workspace 7'
+alt-shift-8 = 'move-node-to-workspace 8'
+alt-shift-9 = 'move-node-to-workspace 9'
+
+alt-tab = 'workspace-back-and-forth'
+alt-shift-tab = 'move-workspace-to-monitor --wrap-around next'
+
+alt-shift-semicolon = 'mode service'
+
+[mode.service.binding]
+esc = ['reload-config', 'mode main']
+r = ['flatten-workspace-tree', 'mode main']
+f = ['layout floating tiling', 'mode main']
+backspace = ['close-all-windows-but-current', 'mode main']
+alt-shift-h = ['join-with left', 'mode main']
+alt-shift-j = ['join-with down', 'mode main']
+alt-shift-k = ['join-with up', 'mode main']
+alt-shift-l = ['join-with right', 'mode main']
+
+# 設定画面や小さいダイアログは並べずに浮かせる
+[[on-window-detected]]
+if.app-id = 'com.apple.systempreferences'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'org.pqrs.Karabiner-Elements.Settings'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.ActivityMonitor'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-id = 'com.apple.archiveutility'
+run = 'layout floating'
+
