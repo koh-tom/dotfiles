@@ -35,6 +35,8 @@ source "$ROOT/scripts/lib/packages.sh"
 printf '\nDotfiles Doctor\n\n'
 if is_arch_omarchy; then
   printf 'Platform: Arch / Omarchy\n\n'
+elif [[ $(uname -s) == Darwin ]]; then
+  printf 'Platform: macOS (tool subset + AeroSpace / Karabiner — Hyprland/Waybar/Omarchy checks skipped)\n\n'
 else
   printf 'Platform: %s (tool subset only — Hyprland/Waybar/Omarchy checks skipped)\n\n' "$(uname -s)"
 fi
@@ -167,6 +169,13 @@ elif command -v dpkg >/dev/null 2>&1; then
     pass "Apt manifest satisfied"
   else
     fail "Missing packages (run: ./scripts/install-packages): $pkg_missing"
+  fi
+elif command -v brew >/dev/null 2>&1; then
+  # macOS: packages/Brewfile が全部入っているか
+  if brew bundle check --file packages/Brewfile --no-upgrade >/dev/null 2>&1; then
+    pass "Brewfile satisfied"
+  else
+    fail "Missing Homebrew packages (run: brew bundle --file ~/dotfiles/packages/Brewfile)"
   fi
 fi
 
