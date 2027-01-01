@@ -58,7 +58,8 @@ exec.env-vars = { PATH = '/opt/homebrew/bin:/opt/homebrew/sbin:${PATH}' }
 # 端末: 動いている WezTerm に新しい窓を開く。まだ起動していなければ起動する
 alt-enter = '''exec-and-forget /bin/zsh -c 'wezterm cli spawn --new-window >/dev/null 2>&1 || open -a WezTerm' '''
 # 母艦 (scripts/claude-hub) と fleet top (scripts/fleet)
-cmd-alt-h = '''exec-and-forget /bin/zsh -c 'wezterm start --always-new-process -- "$HOME/dotfiles/scripts/claude-hub"' '''
+# 動いている WezTerm に窓を足す (Dock に WezTerm が 2 つ並ばない)。まだ起動していなければ、母艦だけの窓で起動する
+cmd-alt-h = '''exec-and-forget /bin/zsh -c 'wezterm cli spawn --new-window -- "$HOME/dotfiles/scripts/claude-hub" >/dev/null 2>&1 || WEZTERM_DROPDOWN=1 wezterm start --always-new-process -- "$HOME/dotfiles/scripts/claude-hub"' '''
 cmd-alt-m = '''exec-and-forget /bin/zsh -c 'WEZTERM_DROPDOWN=1 WEZTERM_OPAQUE=1 wezterm --config font_size=13.0 start --always-new-process --class fleet-top -- "$HOME/dotfiles/scripts/fleet" top' '''
 
 alt-w = 'close'
