@@ -30,11 +30,11 @@ local font_name = memo.get("font", function()
 	return "JetBrainsMono Nerd Font"
 end, { stamp = fonts_stamp })
 -- 日本語は Noto Sans CJK JP を明示する (書かないと新しく開いた窓で日本語フォントの検索に数秒かかり、その間は □ になる)。
--- macOS は最初から入っているヒラギノを使う
+-- macOS は最初から入っているヒラギノを使う。ヒラギノは 2 マス分より細く字の間が空いて見えるので、少し大きくして詰める
 config.font = wezterm.font_with_fallback({
 	font_name,
 	"JetBrainsMono Nerd Font",
-	platform.is_mac and "Hiragino Sans" or "Noto Sans CJK JP",
+	platform.is_mac and { family = "Hiragino Sans", scale = 1.15 } or "Noto Sans CJK JP",
 })
 
 -- 斜体 (コメント等) だけ手書き風の Monaspace Radon にする。未インストールなら通常の斜体のまま
