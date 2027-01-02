@@ -203,11 +203,11 @@ choices() {
   local out
   out=$(menu) || { echo "母艦につなげませんでした ($host)" >&2; return 1; }
   printf 'attach\t%s\n' "󰚩  母艦全体 (すべての窓を行き来する)"
-  local -A opened=()
+  local opened=$'\n'  # 窓が開いている場所 (改行区切り。macOS の bash 3.2 には連想配列が無い)
   local kind a b c
   while IFS=$'\t' read -r kind a b c; do
     [[ $kind == open ]] || continue
-    opened[$c]=1
+    opened+="$c"$'\n'
     printf 'open %s\t●  %s  %s   %s\n' "$a" "$a" "$b" "$c"
   done <<<"$out"
   # 同じ会話を2つで動かさないよう、窓が開いている場所の ↻ ＋ は出さない。母艦自身の ~/dotfiles (母艦の設定) も出さない
@@ -215,7 +215,7 @@ choices() {
   for want in cont new; do
     while IFS=$'\t' read -r kind a _; do
       # shellcheck disable=SC2088  # ~/dotfiles は母艦から届く文字列そのもの (展開しない)
-      [[ $kind == "$want" && -z ${opened[$a]:-} && $a != "~/dotfiles" ]] || continue
+      [[ $kind == "$want" && $opened != *$'\n'"$a"$'\n'* && $a != "~/dotfiles" ]] || continue
       if [[ $want == cont ]]; then
         printf 'cont %s\t↻  %s  の前回の会話の続き\n' "$a" "$a"
       else
