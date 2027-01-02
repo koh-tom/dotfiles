@@ -24,7 +24,8 @@ git clone https://github.com/koh-tom/dotfiles ~/dotfiles
 | やること | どこで |
 |---|---|
 | WezTerm を開き直す | 新しい zsh の設定が読まれる |
-| AeroSpace・Karabiner-Elements・Raycast の許可 | 一度開くと「アクセシビリティ」「入力監視」の許可を求められるので、システム設定で許可する |
+| AeroSpace・Raycast・LinearMouse などの許可 | 一度開いてから、システム設定 → プライバシーとセキュリティ → 「システムとAppの保護」の上書き (System & App Protection Override) の「+」で足す。macOS 27.3 で「アクセシビリティ」から分かれた (27.2 以前は「アクセシビリティ」)。AeroSpace は全部の窓を動かすので、対象は「Appを選択」ではなくシステム全体にする。許可が出るまでメニューバーに ⚠ が出る |
+| Karabiner-Elements の許可 | 一度開いて、画面の案内に沿って許可する |
 | Karabiner のキーボードの種類 | JIS と書いてある (`karabiner.json`)。US 配列の Mac で使うときは `"ansi"` に変える |
 | Raycast を Cmd+Space に | システム設定 → キーボード → キーボードショートカット → Spotlight の「Spotlight 検索を表示」を外してから、Raycast の設定で Cmd+Space を割り当てる |
 | Tailscale にログイン | メニューバーの Tailscale から |
