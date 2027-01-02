@@ -53,7 +53,7 @@ on_hub() {
   if is_local; then
     bash -c "$1"
   else
-    ssh "${tty[@]}" "$host" "$1"
+    ssh ${tty[@]+"${tty[@]}"} "$host" "$1"
   fi
 }
 
