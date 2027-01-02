@@ -36,6 +36,14 @@ eval "$(/opt/homebrew/bin/brew shellenv)"
 brew --version | head -1
 
 step "Brewfile のアプリとコマンド"
+# 新しい Homebrew は、公式以外の tap の formula を「信頼する」と明示しないと読み込まない。
+# Brewfile に書いた tap (AeroSpace・JankyBorders の作者のもの) だけを信頼する
+if brew help trust >/dev/null 2>&1; then
+  for tap in $(awk -F'"' '/^tap /{print $2}' "$ROOT/packages/Brewfile"); do
+    brew tap "$tap"
+    brew trust "$tap"
+  done
+fi
 brew bundle --file "$ROOT/packages/Brewfile"
 
 step "今ある設定ファイルを退避 (dotfiles のリンクに置き換えるもの)"
