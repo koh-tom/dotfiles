@@ -48,7 +48,10 @@ brew bundle --file "$ROOT/packages/Brewfile"
 
 step "今ある設定ファイルを退避 (dotfiles のリンクに置き換えるもの)"
 backup() {
-  local path=$1
+  local path=$1 dir
+  # 2 回目からは親のフォルダがもう dotfiles へのリンクで、中身はリポジトリのファイルそのもの。動かさない
+  dir=$(cd "$(dirname "$path")" 2>/dev/null && pwd -P) || return 0
+  [[ $dir/ == "$(cd "$ROOT" && pwd -P)"/* ]] && return 0
   if [[ -e $path && ! -L $path ]]; then
     mv "$path" "$path.bak.$stamp"
     printf '退避: %s → %s.bak.%s\n' "$path" "$path" "$stamp"
