@@ -70,7 +70,7 @@ fi
 
 ((dry_run)) || dotfiles_prepare_dirs
 if ((dry_run)); then
-  stow -n -v -R "${DOTFILES_STOW_OPTS[@]}" "${DOTFILES_PACKAGES[@]}"
+  stow -n -v -R ${DOTFILES_STOW_OPTS[@]+"${DOTFILES_STOW_OPTS[@]}"} "${DOTFILES_PACKAGES[@]}"
 else
-  stow -R -v "${DOTFILES_STOW_OPTS[@]}" "${DOTFILES_PACKAGES[@]}"
+  stow -R -v ${DOTFILES_STOW_OPTS[@]+"${DOTFILES_STOW_OPTS[@]}"} "${DOTFILES_PACKAGES[@]}"
 fi

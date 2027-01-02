@@ -83,7 +83,7 @@ run_check "Fastfetch config" fastfetch \
   --config "$ROOT/fastfetch/.config/fastfetch/config.jsonc" --pipe
 
 dotfiles_select_packages
-if stow -n -v "${DOTFILES_STOW_OPTS[@]}" "${DOTFILES_PACKAGES[@]}" >/dev/null 2>&1; then
+if stow -n -v ${DOTFILES_STOW_OPTS[@]+"${DOTFILES_STOW_OPTS[@]}"} "${DOTFILES_PACKAGES[@]}" >/dev/null 2>&1; then
   pass "GNU Stow layout ($(dotfiles_platform): ${DOTFILES_PACKAGES[*]})"
 else
   fail "GNU Stow layout has conflicts"
