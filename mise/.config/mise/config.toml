@@ -19,7 +19,7 @@ yazi = "latest"
 "aqua:rossmacarthur/sheldon" = "latest"
 zoxide = "latest"
 deno = "latest"
-eza = "latest"
+eza = { version = "latest", os = ["linux"] }  # macOS 向けの配布物が無いので、Mac は Brewfile で入れる
 bat = "latest"
 zig = "0.15.2"
 shellcheck = "latest"
