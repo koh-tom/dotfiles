@@ -33,6 +33,9 @@ brew "choose-gui"
 # GitHub の CLI (gh auth login。アカウントの切り替えは git 外の ghpush)
 brew "gh"
 brew "eza"       # ls の代わり。macOS 向けの配布物が無く mise では入らないので、ここで入れる
+# mise で入れる sheldon (zsh のプラグイン) の macOS 版は /opt/homebrew/opt/openssl@3 にリンクしていて、
+# これが無いと起動せず、zsh のプラグイン (zsh-defer など) が読まれない
+brew "openssl@3"
 
 # --- アプリ ---
 cask "wezterm"
