@@ -2,16 +2,29 @@
 # macOS のシステム設定を、開発とタイル型の窓の管理 (AeroSpace) に向けて揃える。何度流してもよい。
 #   ./scripts/macos-defaults            設定して、Finder・Dock などを再起動する
 #   ./scripts/macos-defaults --dry-run  変える項目だけ表示する
+#   ./scripts/macos-defaults --check    今の値が設定どおりかを見るだけ (何も変えない)
 # 一部 (キーリピート・Spaces) はログインし直すと効く。元に戻すときは「システム設定」から変える。
 set -euo pipefail
 
 [[ $(uname -s) == Darwin ]] || { echo "macOS 専用です" >&2; exit 1; }
 dry=0
-[[ ${1:-} == --dry-run ]] && dry=1
+check=0
+case ${1:-} in
+  --dry-run) dry=1 ;;
+  --check) dry=1 check=1 ;;
+esac
 
 # set <domain> <key> <type> <value> <説明>
 set_default() {
   local domain=$1 key=$2 type=$3 value=$4 desc=$5
+  if ((check)); then
+    local now want=$value
+    # defaults read は真偽値を 1 / 0 で返す
+    [[ $type == bool ]] && { [[ $value == true ]] && want=1 || want=0; }
+    now=$(defaults read "$domain" "$key" 2>/dev/null) || now="未設定"
+    if [[ $now == "$want" ]]; then printf '  ✓ %s\n' "$desc"; else printf '  ✗ %s (今: %s、設定: %s)\n' "$desc" "$now" "$want"; fi
+    return 0
+  fi
   printf '  %-44s %s\n' "$desc" "($domain $key = $value)"
   ((dry)) || defaults write "$domain" "$key" "-$type" "$value"
 }
@@ -74,7 +87,7 @@ else
 fi
 
 if ((dry)); then
-  echo "(--dry-run: 何も変えていません)"
+  echo "(何も変えていません)"
   exit 0
 fi
 killall Finder Dock SystemUIServer 2>/dev/null || true
